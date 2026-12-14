@@ -8,71 +8,198 @@ import {
 } from "./fornecedores.mjs";
 import { downloadShopee } from "./shopee.mjs";
 
+const MAX_PRODUTOS = 100;
+const MAX_IDADE_MS = 36 * 60 * 60 * 1000;
+
+function lista(valor) {
+  return Array.isArray(valor) ? valor : [];
+}
+
+function quantidade(catalogo) {
+  return lista(catalogo?.products).length;
+}
+
+function idadeValida(catalogo, agora) {
+  const data = Date.parse(
+    catalogo?.updatedAt || ""
+  );
+
+  return (
+    Number.isFinite(data) &&
+    data <= agora &&
+    agora - data <= MAX_IDADE_MS
+  );
+}
+
+function chaveProduto(produto) {
+  return [
+    String(produto.origem || ""),
+    String(produto.id || "")
+  ].join("|");
+}
+
+function normalizarCandidatos(candidatos) {
+  const porId = new Map();
+
+  for (const produto of candidatos) {
+    if (!produto?.id || !produto?.origem) {
+      continue;
+    }
+
+    const chave = chaveProduto(produto);
+    const anterior = porId.get(chave);
+
+    if (
+      !anterior ||
+      Number(produto.score || 0) >
+        Number(anterior.score || 0)
+    ) {
+      porId.set(chave, produto);
+    }
+  }
+
+  return [...porId.values()]
+    .sort(
+      (a, b) =>
+        Number(b.score || 0) -
+        Number(a.score || 0)
+    )
+    .slice(0, MAX_PRODUTOS);
+}
+
 export default async () => {
-  const now = new Date();
+  const inicio = Date.now();
+  const now = new Date(inicio);
 
   const awinURL = process.env.AWIN_FEED_URL;
-  const supplierURL = process.env.SUPPLIER_FEED_URL;
+  const supplierURL =
+    process.env.SUPPLIER_FEED_URL;
 
   const shopeeConfigured = Boolean(
     process.env.SHOPEE_APP_ID &&
     process.env.SHOPEE_APP_SECRET
   );
 
-  if (!awinURL && !supplierURL && !shopeeConfigured) {
-    return new Response("Nenhuma fonte configurada", {
-      status: 200
-    });
+  if (
+    !awinURL &&
+    !supplierURL &&
+    !shopeeConfigured
+  ) {
+    return new Response(
+      "Nenhuma fonte configurada",
+      { status: 200 }
+    );
   }
 
-  const store = getStore("garimpai-catalogo");
+  const store = getStore(
+    "garimpai-catalogo"
+  );
 
   try {
-    let received = 0;
-    const candidates = [];
+    const anterior = await store.get(
+      "atual",
+      { type: "json" }
+    );
+
+    const anteriorValido = idadeValida(
+      anterior,
+      inicio
+    );
+
+    const anteriores = anteriorValido
+      ? quantidade(anterior)
+      : 0;
+
+    console.log(
+      `Achalume: catalogo anterior com ` +
+      `${anteriores} produtos validos`
+    );
+
+    let recebidos = 0;
+
+    const candidatos = [];
     const sources = [];
     const warnings = [];
 
-    // 1. Shopee
+    let coletaParcial = false;
+
+    // SHOPEE
     if (shopeeConfigured) {
       try {
         const data = await downloadShopee();
 
-        received += data.received;
-        candidates.push(...data.candidates);
-        warnings.push(...data.warnings);
+        recebidos += data.received || 0;
+
+        candidatos.push(
+          ...lista(data.candidates)
+        );
+
+        warnings.push(
+          ...lista(data.warnings)
+        );
+
+        if (lista(data.warnings).length) {
+          coletaParcial = true;
+        }
 
         sources.push({
           nome: "Shopee",
-          recebidos: data.received,
-          elegiveis: data.candidates.length
+          recebidos: data.received || 0,
+          elegiveis: lista(
+            data.candidates
+          ).length
         });
+
       } catch (error) {
-        console.error("Shopee:", error.message);
-        warnings.push("Falha na fonte Shopee");
+        coletaParcial = true;
+
+        console.error(
+          "Shopee:",
+          error.message
+        );
+
+        warnings.push(
+          "Falha na fonte Shopee"
+        );
       }
     }
 
-    // 2. Awin - preservada
+    // AWIN
     if (awinURL) {
       try {
-        const data = await downloadAwin(awinURL);
+        const data = await downloadAwin(
+          awinURL
+        );
 
-        received += data.received;
-        candidates.push(...data.candidates);
+        recebidos += data.received || 0;
+
+        candidatos.push(
+          ...lista(data.candidates)
+        );
 
         sources.push({
           nome: "Awin",
-          recebidos: data.received,
-          elegiveis: data.candidates.length
+          recebidos: data.received || 0,
+          elegiveis: lista(
+            data.candidates
+          ).length
         });
+
       } catch (error) {
-        console.error("Awin:", error.message);
-        warnings.push("Falha na fonte Awin");
+        coletaParcial = true;
+
+        console.error(
+          "Awin:",
+          error.message
+        );
+
+        warnings.push(
+          "Falha na fonte Awin"
+        );
       }
     }
 
-    // 3. Fornecedores - preservados
+    // FORNECEDORES
     if (supplierURL) {
       try {
         const data = await downloadSupplierFeed(
@@ -80,72 +207,170 @@ export default async () => {
           process.env.SUPPLIER_FEED_HOSTS || ""
         );
 
-        const eligible = publicCandidates(
+        const elegiveis = publicCandidates(
           data.qualified,
           now
         );
 
-        received += data.received;
-        candidates.push(...eligible);
+        recebidos += data.received || 0;
+        candidatos.push(...elegiveis);
 
         sources.push({
           nome: "Fornecedores em avaliacao",
-          recebidos: data.received,
-          elegiveis: eligible.length
+          recebidos: data.received || 0,
+          elegiveis: elegiveis.length
         });
+
       } catch (error) {
-        console.error("Fornecedores:", error.message);
-        warnings.push("Falha na fonte de fornecedores");
+        coletaParcial = true;
+
+        console.error(
+          "Fornecedores:",
+          error.message
+        );
+
+        warnings.push(
+          "Falha na fonte de fornecedores"
+        );
       }
     }
 
-    if (!candidates.length) {
-      console.log("Sem candidatos. Catalogo preservado.");
+    const ranked = normalizarCandidatos(
+      candidatos
+    );
+
+    console.log(
+      `Achalume: ${recebidos} recebidos; ` +
+      `${ranked.length} elegiveis; ` +
+      `coletaParcial=${coletaParcial}`
+    );
+
+    // Nenhum resultado nao apaga
+    // automaticamente os produtos existentes.
+    if (!ranked.length) {
+      console.warn(
+        "Nenhum produto elegivel. " +
+        "Catalogo anterior preservado."
+      );
 
       return new Response(
-        "Sem produtos elegiveis; catalogo anterior preservado",
+        "Coleta sem elegiveis; " +
+        "catalogo anterior preservado",
         { status: 200 }
       );
     }
 
-    // Remove duplicados
-    const unique = [
-      ...new Map(
-        candidates.map(product => [
-          `${product.origem}-${product.id}`,
-          product
-        ])
-      ).values()
-    ];
+    // Protecao contra perda de produtos:
+    // se houve falhas nas fontes e a nova
+    // lista ficou menor, nao substitui
+    // a lista anterior.
+    if (
+      anteriorValido &&
+      coletaParcial &&
+      ranked.length < anteriores
+    ) {
+      console.warn(
+        "PUBLICACAO CANCELADA: " +
+        `coleta parcial com ${ranked.length} ` +
+        `produtos contra ${anteriores} anteriores.`
+      );
 
-    // Prioriza melhores ofertas
-    const ranked = unique
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 100);
+      return new Response(
+        "Coleta parcial: " +
+        "catalogo anterior preservado",
+        { status: 200 }
+      );
+    }
 
-    // Historico de ofertas
+    // Releitura de seguranca:
+    // evita sobrescrever uma publicacao
+    // que ja estava concluida antes
+    // desta verificacao.
+    const maisRecente = await store.get(
+      "atual",
+      { type: "json" }
+    );
+
+    const dataRecente = Date.parse(
+      maisRecente?.updatedAt || ""
+    );
+
+    if (
+      Number.isFinite(dataRecente) &&
+      dataRecente > inicio
+    ) {
+      console.warn(
+        "Outra sincronizacao publicou " +
+        "dados mais recentes. " +
+        "Esta execucao foi descartada."
+      );
+
+      return new Response(
+        "Sincronizacao mais recente detectada",
+        { status: 200 }
+      );
+    }
+
+    // Se outra execucao publicou um
+    // catalogo maior durante nossa coleta,
+    // nao permitir uma reducao parcial.
+    const recenteValido = idadeValida(
+      maisRecente,
+      Date.now()
+    );
+
+    if (
+      recenteValido &&
+      coletaParcial &&
+      ranked.length < quantidade(
+        maisRecente
+      )
+    ) {
+      console.warn(
+        "Publicacao parcial cancelada " +
+        "apos releitura do catalogo."
+      );
+
+      return new Response(
+        "Catalogo mais completo preservado",
+        { status: 200 }
+      );
+    }
+
+    // Atualiza historico apenas quando
+    // a nova coleta sera publicada.
     const history =
-      (await store.get("historico", { type: "json" })) || {};
+      (await store.get(
+        "historico",
+        { type: "json" }
+      )) || {};
 
     const updatedHistory = updateHistory(
       history,
       ranked,
-      now
+      new Date()
     );
 
-    await store.setJSON("historico", updatedHistory);
+    await store.setJSON(
+      "historico",
+      updatedHistory
+    );
 
-    // Catalogo utilizado pelo site
+    // A data abaixo representa a coleta
+    // atual, nao uma renovacao ficticia
+    // de precos antigos.
     await store.setJSON("atual", {
       products: ranked,
-      updatedAt: now.toISOString(),
+      updatedAt: new Date().toISOString(),
       sources,
       warnings,
       configured: true
     });
 
     console.log(
-      `Garimpai: ${ranked.length} produtos; ${received} recebidos`
+      `ACHALUME PUBLICADO: ` +
+      `${ranked.length} produtos; ` +
+      `${recebidos} recebidos`
     );
 
     return new Response(
