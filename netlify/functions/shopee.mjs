@@ -5,16 +5,11 @@ import { pick } from "./logic.mjs";
 const ENDPOINT =
   "https://open-api.affiliate.shopee.com.br/graphql";
 
-// Categorias exibidas pelo Garimpai
+const LIMITE_POR_CONSULTA = 20;
+const PAGINAS_GERAIS = 5;
+
+// Regras provisórias, antes da integração com IA.
 const CATEGORIAS = [
-  {
-    nome: "Limpeza",
-    regex: /\b(saco de lixo|sacos de lixo|lixeira|esponja|vassoura|rodo|limpeza|desinfetante|detergente|pano de chao|pano multiuso|microfibra|escova sanitaria)\b/
-  },
-  {
-    nome: "Lavanderia",
-    regex: /\b(lavanderia|varal|cesto de roupa|pregador de roupa|sabao em po|sabao liquido|amaciante|passadeira)\b/
-  },
   {
     nome: "Ferramentas",
     regex: /\b(furadeira|parafusadeira|broca|brocas|alicate|martelo|lixadeira|esmerilhadeira|chave de fenda|chave philips|chave catraca|soquete|serra circular|trena|nivel laser|ferramentas|jogo de chaves)\b/
@@ -28,8 +23,18 @@ const CATEGORIAS = [
     regex: /\b(camera de seguranca|camera ip|camera wifi|fechadura digital|sensor de presenca|sensor de movimento|tomada inteligente|interruptor inteligente|lampada inteligente|automacao residencial|video porteiro)\b/
   },
   {
+    nome: "Lavanderia",
+    regex: /\b(lavanderia|varal|cesto de roupa|pregador de roupa|sabao em po|sabao liquido|amaciante|passadeira)\b/
+  },
+  {
+    nome: "Limpeza",
+    // "Limpeza" isolada pode ser apenas
+    // uma característica de outro produto.
+    regex: /\b(saco de lixo|sacos de lixo|lixeira|esponja|vassoura|rodo|desinfetante|detergente|pano de chao|pano multiuso|escova sanitaria|mop|limpador multiuso)\b/
+  },
+  {
     nome: "Potes e cozinha",
-    regex: /\b(pote|potes|marmita|marmitas|panela|frigideira|talher|talheres|escorredor de louca|escorredor de pratos|porta tempero|utensilios de cozinha|porta mantimento|mantimentos|forma de bolo|assadeira|tupperware|organizador de cozinha)\b/
+    regex: /\b(pote|potes|marmita|marmitas|panela|panelas|frigideira|talher|talheres|chaleira|cafeteira|liquidificador|air fryer|escorredor de louca|escorredor de pratos|porta tempero|porta temperos|utensilios|utensilio|cozinha|porta mantimento|mantimentos|forma de bolo|assadeira|tupperware|organizador de cozinha)\b/
   },
   {
     nome: "Decoração",
@@ -41,8 +46,6 @@ const CATEGORIAS = [
   }
 ];
 
-// Produtos fora do posicionamento da loja.
-// A lista tem prioridade sobre as categorias.
 const EXCLUIR =
   /\b(creatina|whey|suplemento alimentar|pre treino|hipercalorico|vitamina em capsulas|fone de ouvido|headphone|headset|earbuds|airpods|smartphone|iphone|celular|tablet|smartwatch|videogame|console|controle gamer|mouse gamer|teclado gamer|vestido|legging|sutia|calcinha|cueca|camiseta|tenis esportivo|maquina de cortar cabelo|cortador de cabelo|barbeador|maquiagem|batom|perfume|bolsa feminina|relogio de pulso|pecas automotivas|acessorios automotivos|reparo de carros)\b/;
 
@@ -62,18 +65,12 @@ function classificarProduto(nome) {
     return null;
   }
 
-  for (const categoria of CATEGORIAS) {
-    if (categoria.regex.test(texto)) {
-      return categoria.nome;
-    }
-  }
-
-  // Produto sem relacao clara com casa:
-  // nao entra no catalogo.
-  return null;
+  return CATEGORIAS.find(
+    categoria => categoria.regex.test(texto)
+  )?.nome || null;
 }
 
-async function consultarShopee(argumentos, limite = 20) {
+async function consultarShopee(argumentos) {
   const appId = process.env.SHOPEE_APP_ID?.trim();
   const secret = process.env.SHOPEE_APP_SECRET?.trim();
 
@@ -84,7 +81,7 @@ async function consultarShopee(argumentos, limite = 20) {
   const query = `{
     productOfferV2(
       ${argumentos}
-      limit: ${limite}
+      limit: ${LIMITE_POR_CONSULTA}
     ) {
       nodes {
         itemId
@@ -103,14 +100,18 @@ async function consultarShopee(argumentos, limite = 20) {
   }`;
 
   const body = JSON.stringify({ query });
-  const timestamp = String(Math.floor(Date.now() / 1000));
+  const timestamp = String(
+    Math.floor(Date.now() / 1000)
+  );
 
   const signature = createHash("sha256")
     .update(appId + timestamp + body + secret)
     .digest("hex");
 
   const authorization =
-    `SHA256 Credential=${appId}, Timestamp=${timestamp}, Signature=${signature}`;
+    `SHA256 Credential=${appId}, ` +
+    `Timestamp=${timestamp}, ` +
+    `Signature=${signature}`;
 
   const response = await fetch(ENDPOINT, {
     method: "POST",
@@ -123,22 +124,35 @@ async function consultarShopee(argumentos, limite = 20) {
   });
 
   if (!response.ok) {
-    throw new Error(`Shopee HTTP ${response.status}`);
+    throw new Error(
+      `Shopee HTTP ${response.status}`
+    );
   }
 
   const result = await response.json();
 
   if (result.errors?.length) {
     const code =
-      result.errors[0]?.extensions?.code ?? "desconhecido";
+      result.errors[0]?.extensions?.code ??
+      "desconhecido";
 
-    throw new Error(`Shopee API: ${code}`);
+    const message = String(
+      result.errors[0]?.message || ""
+    ).slice(0, 100);
+
+    throw new Error(
+      `Shopee API: ${code}` +
+      (message ? ` - ${message}` : "")
+    );
   }
 
-  const nodes = result.data?.productOfferV2?.nodes;
+  const nodes =
+    result.data?.productOfferV2?.nodes;
 
   if (!Array.isArray(nodes)) {
-    throw new Error("Resposta de produtos invalida");
+    throw new Error(
+      "Resposta de produtos invalida"
+    );
   }
 
   return nodes;
@@ -160,7 +174,9 @@ function filtrarProdutos(produtos) {
 
     const item = pick({
       ...produto,
-      id: `shopee-${produto.shopId}-${produto.itemId}`
+      id:
+        `shopee-${produto.shopId}-` +
+        `${produto.itemId}`
     }, "Shopee");
 
     if (!item) continue;
@@ -187,20 +203,31 @@ export async function downloadShopee() {
     "decoracao"
   ];
 
+  // Alterna a palavra-chave a cada 6 horas.
+  const rodada = Math.floor(
+    Date.now() / (6 * 60 * 60 * 1000)
+  );
+
+  const keyword = keywords[
+    rodada % keywords.length
+  ];
+
   const consultas = [
-    ...keywords.map(keyword => ({
-      nome: keyword,
+    {
+      nome: `busca ${keyword}`,
       argumentos:
-        `keyword: ${JSON.stringify(keyword)}, page: 1,`
-    })),
-    {
-      nome: "geral pagina 1",
-      argumentos: "listType: 0, sortType: 1, page: 1,"
+        `keyword: ${JSON.stringify(keyword)}, ` +
+        `page: 1,`
     },
-    {
-      nome: "geral pagina 2",
-      argumentos: "listType: 0, sortType: 1, page: 2,"
-    }
+    ...Array.from(
+      { length: PAGINAS_GERAIS },
+      (_, i) => ({
+        nome: `geral pagina ${i + 1}`,
+        argumentos:
+          `listType: 0, sortType: 1, ` +
+          `page: ${i + 1},`
+      })
+    )
   ];
 
   for (const consulta of consultas) {
@@ -212,16 +239,23 @@ export async function downloadShopee() {
       successfulQueries++;
       received += produtos.length;
 
-      const filtrados = filtrarProdutos(produtos);
+      const filtrados = filtrarProdutos(
+        produtos
+      );
 
-      candidates.push(...filtrados.aprovados);
-      rejectedByNiche += filtrados.foraDoNicho;
+      candidates.push(
+        ...filtrados.aprovados
+      );
+
+      rejectedByNiche +=
+        filtrados.foraDoNicho;
 
       console.log(
         `Shopee ${consulta.nome}: ` +
         `${produtos.length} recebidos, ` +
         `${filtrados.aprovados.length} elegiveis`
       );
+
     } catch (error) {
       console.error(
         `Shopee ${consulta.nome}:`,
@@ -229,13 +263,16 @@ export async function downloadShopee() {
       );
 
       warnings.push(
-        `Falha na consulta Shopee: ${consulta.nome}`
+        `Falha na consulta Shopee: ` +
+        consulta.nome
       );
     }
   }
 
   if (successfulQueries === 0) {
-    throw new Error("Todas as consultas Shopee falharam");
+    throw new Error(
+      "Todas as consultas Shopee falharam"
+    );
   }
 
   const unique = [
@@ -250,7 +287,8 @@ export async function downloadShopee() {
   console.log(
     `Shopee final: ${received} recebidos; ` +
     `${rejectedByNiche} fora do nicho; ` +
-    `${unique.length} elegiveis`
+    `${unique.length} elegiveis; ` +
+    `${successfulQueries}/${consultas.length} consultas OK`
   );
 
   return {
