@@ -5,7 +5,8 @@ import { pick } from "./logic.mjs";
 const ENDPOINT =
   "https://open-api.affiliate.shopee.com.br/graphql";
 
-const LIMITE_POR_CONSULTA = 20;
+const LIMITE_DESCOBERTA = 50;
+const LIMITE_CONSULTA_INDIVIDUAL = 20;
 const PAGINAS_GERAIS = 5;
 
 // Regras provisórias, antes da integração com IA.
@@ -91,7 +92,7 @@ function classificarProduto(nome) {
   )?.nome || null;
 }
 
-async function consultarShopee(argumentos, timeoutMs = 15000) {
+async function consultarShopee(argumentos, timeoutMs = 15000, limit = LIMITE_CONSULTA_INDIVIDUAL) {
   const appId = process.env.SHOPEE_APP_ID?.trim();
   const secret = process.env.SHOPEE_APP_SECRET?.trim();
 
@@ -102,7 +103,7 @@ async function consultarShopee(argumentos, timeoutMs = 15000) {
   const query = `{
     productOfferV2(
       ${argumentos}
-      limit: ${LIMITE_POR_CONSULTA}
+      limit: ${limit}
     ) {
       nodes {
         itemId
@@ -245,7 +246,8 @@ export async function consultarOfertaPorId(shopId, itemId) {
 
   const nodes = await consultarShopee(
     `shopId: ${loja}, itemId: ${item}, page: 1,`,
-    6000
+    6000,
+    LIMITE_CONSULTA_INDIVIDUAL
   );
 
   return nodes.find(p =>
@@ -298,6 +300,8 @@ export async function downloadShopee() {
   // primeira pagina ja respondeu corretamente.
   const paginaVendas = (rodada % 5) + 2;
 
+  console.log(`Shopee configuracao: ${LIMITE_DESCOBERTA} itens por pagina na descoberta`);
+
   const consultas = [
     {
       nome: `mais vendidos pagina ${paginaVendas}`,
@@ -325,7 +329,7 @@ export async function downloadShopee() {
       attemptedQueries++;
       // Pagina 1 com sortType 2 ja retornou resultados validos.
       const alternativos = await consultarShopee(
-        "listType: 0, sortType: 2, page: 1,"
+        "listType: 0, sortType: 2, page: 1,", 15000, LIMITE_DESCOBERTA
       );
       successfulQueries++;
       received += alternativos.length;
@@ -348,7 +352,7 @@ export async function downloadShopee() {
     try {
       attemptedQueries++;
       const produtos = await consultarShopee(
-        consulta.argumentos
+        consulta.argumentos, 15000, LIMITE_DESCOBERTA
       );
 
       successfulQueries++;
