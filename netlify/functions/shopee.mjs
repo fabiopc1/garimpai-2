@@ -308,12 +308,12 @@ export async function downloadShopee() {
       argumentos: `listType: 0, sortType: 2, page: ${paginaVendas},`,
       teste: true
     },
-    // Rodizio entre paginas 1-20 em quatro rodadas de 6 horas.
-    // Evita reler sempre as mesmas paginas, sem aumentar consultas.
+    // Com limite de 50 produtos, paginas muito altas podem ficar
+    // vazias. Rotaciona 1-5, 6-10 e 11-15 para maior cobertura.
     ...Array.from(
       { length: PAGINAS_GERAIS },
       (_, i) => {
-        const pagina = (rodada % 4) * PAGINAS_GERAIS + i + 1;
+        const pagina = (rodada % 3) * PAGINAS_GERAIS + i + 1;
         return {
           nome: `geral pagina ${pagina}`,
           argumentos:
