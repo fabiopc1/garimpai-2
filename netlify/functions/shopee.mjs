@@ -263,6 +263,7 @@ export async function downloadShopee() {
   let rejectedByNiche = 0;
   let rejectedByRules = 0;
   let attemptedQueries = 0;
+  const anunciosVistos = new Set();
   const amostrasForaNicho = [];
   const amostrasForaCriterios = [];
   const porCategoria = {};
@@ -286,28 +287,22 @@ export async function downloadShopee() {
     }
   }
 
-  const keywords = [
-    "organizador cozinha",
-    "limpeza",
-    "ferramentas",
-    "decoracao"
-  ];
-
-  // Alterna a palavra-chave a cada 6 horas.
+  // Alterna a janela da categoria a cada seis horas.
   const rodada = Math.floor(
     Date.now() / (6 * 60 * 60 * 1000)
   );
 
-  const keyword = keywords[
-    rodada % keywords.length
-  ];
+  // Teste de categoria: o ID 100636 aparece em anuncios da Shopee BR
+  // ligados a Casa e Decoracao. O uso na Affiliate API sera validado nos logs.
+  // Se a Shopee rejeitar a consulta, manter o fallback que ja funciona.
+  const paginaCategoria = (rodada % 4) + 1;
+  const sortCategoria = rodada % 2 ? 5 : 2;
 
   const consultas = [
     {
-      nome: `busca ${keyword}`,
-      argumentos:
-        `keyword: ${JSON.stringify(keyword)}, ` +
-        `page: 1,`
+      nome: `categoria casa pagina ${paginaCategoria}`,
+      argumentos: `productCatId: 100636, listType: 0, ` +
+        `sortType: ${sortCategoria}, page: ${paginaCategoria},`
     },
     // Rodizio entre paginas 1-20 em quatro rodadas de 6 horas.
     // Evita reler sempre as mesmas paginas, sem aumentar consultas.
@@ -335,6 +330,13 @@ export async function downloadShopee() {
       successfulQueries++;
       received += produtos.length;
 
+      let distintosNovos = 0;
+      for (const p of produtos) {
+        const identity = String(p?.shopId || "") + "|" + String(p?.itemId || "");
+        if (!anunciosVistos.has(identity)) distintosNovos++;
+        anunciosVistos.add(identity);
+      }
+
       const filtrados = filtrarProdutos(
         produtos
       );
@@ -348,7 +350,8 @@ export async function downloadShopee() {
       console.log(
         `Shopee ${consulta.nome}: ` +
         `${produtos.length} recebidos, ` +
-        `${filtrados.aprovados.length} elegiveis`
+        `${filtrados.aprovados.length} elegiveis, ` +
+        `${distintosNovos} anuncios distintos ainda nao vistos na rodada`
       );
 
     } catch (error) {
@@ -362,11 +365,9 @@ export async function downloadShopee() {
         consulta.nome
       );
 
-      // As buscas com keyword ja apresentaram erros 10000.
-      // Em vez de perder a rodada, tenta mais uma consulta
-      // geral por produtos populares. O total maximo sobe
-      // de 6 para 7 requisicoes apenas quando a busca falha.
-      if (consulta.nome.startsWith("busca ")) {
+      // Se a busca de categoria falhar, usa os populares
+      // como alternativa conhecida (no maximo sete chamadas).
+      if (consulta.nome.startsWith("categoria ")) {
         try {
           attemptedQueries++;
           const alternativos = await consultarShopee(
@@ -375,6 +376,9 @@ export async function downloadShopee() {
 
           successfulQueries++;
           received += alternativos.length;
+          for (const p of alternativos) {
+            anunciosVistos.add(String(p?.shopId || "") + "|" + String(p?.itemId || ""));
+          }
 
           const filtrados = filtrarProdutos(alternativos);
           candidates.push(...filtrados.aprovados);
@@ -423,6 +427,7 @@ export async function downloadShopee() {
 
   console.log("Shopee diagnostico:", JSON.stringify({
     porCategoria,
+    anunciosDistintosNaColeta: anunciosVistos.size,
     amostrasForaNicho,
     amostrasForaCriterios
   }));
