@@ -117,5 +117,9 @@ export default async function handler() {
   }
 }
 
-// Vinte minutos apos as verificacoes individuais.
-export const config = { schedule: "40 5,17 * * *" };
+// O sincronizador roda a cada 6 horas em UTC (minuto 00).
+// O arquivador grava os produtos no minuto 15. Publica o indice
+// no minuto 30, depois da gravacao, para que as novas ofertas
+// entrem na vitrine sem esperar a rodada do dia seguinte.
+// O verificador individual preserva sua agenda independente.
+export const config = { schedule: "30 */6 * * *" };
