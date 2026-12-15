@@ -25,6 +25,7 @@
 .logo-sub{font-size:11px;line-height:1.25;letter-spacing:.12px;color:#d8dcdf;white-space:nowrap}
 @media(max-width:760px){.logo{min-width:0;gap:9px}.logo-mark{width:51px;height:51px}.logo-name{font-size:28px;letter-spacing:-1.2px}.logo-sub{font-size:10px}}
 @media(max-width:380px){.logo-mark{width:44px;height:44px}.logo-name{font-size:25px}.logo-sub{font-size:9px}}
+.catalog-toolbar{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin:-6px 0 20px}.catalog-count{margin:0;font-size:13px;color:#64676a;font-weight:650}.catalog-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.catalog-tools label{font-size:12px;color:#666}.catalog-tools select{background:white;border:1px solid #ddd4cc;padding:9px 13px;border-radius:10px;color:#292d31;max-width:230px}.reset-filters{background:transparent;border:0;color:#bd541c;font-size:13px;font-weight:750;padding:7px;cursor:pointer}.reset-filters:hover{text-decoration:underline}@media(max-width:760px){.catalog-toolbar{align-items:stretch}.catalog-tools{width:100%;justify-content:space-between}.catalog-tools select{max-width:180px}}
 </style>
 </head>
 <body>
@@ -49,7 +50,7 @@
     <span class="logo-sub">Encontre melhor. Compre melhor.</span>
   </span>
 </a><form class="search-header" id="searchForm" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.7" cy="10.7" r="6.8"/><path d="m16 16 5 5"/></svg><label for="search" class="sr-only">Buscar produtos</label><input id="search" type="search" placeholder="Buscar ofertas para sua casa, reforma ou obra..."><button aria-label="Buscar" type="submit">⌕</button></form><div class="head-actions"><button id="favTop" title="Mostrar favoritos"><span>♡</span>Favoritos</button><a href="#ofertas"><span>♧</span>Ofertas</a><a href="#metodo"><span>✧</span>Novidades</a></div></div></header>
-<nav class="subnav" aria-label="Categorias"><div class="wrap subnav-inner"><a href="#inicio">⌂ Início</a><a href="#categorias">▦ Construção</a><a href="#categorias">⌁ Reforma</a><a href="#categorias">⚒ Ferramentas</a><a href="#categorias">⬡ Casa Inteligente</a><a href="#categorias">▣ Utilidades domésticas</a><a href="#categorias">♜ Cozinha</a><a href="#categorias">◈ Limpeza</a><a href="#categorias">♧ Decoração</a><a href="#categorias">✿ Jardim</a><a href="#ofertas" class="special">◇ Ofertas do dia</a></div></nav>
+<nav class="subnav" aria-label="Categorias"><div class="wrap subnav-inner"><a href="#inicio">⌂ Início</a><a href="#ofertas" data-nav-cat="Materiais de Construção">▦ Construção</a><a href="#ofertas" data-nav-cat="Pintura e Acabamento">⌁ Pintura e reforma</a><a href="#ofertas" data-nav-cat="Ferramentas e Máquinas">⚒ Ferramentas</a><a href="#ofertas" data-nav-cat="Casa Inteligente">⬡ Casa Inteligente</a><a href="#ofertas" data-nav-cat="Utilidades Domésticas">▣ Utilidades domésticas</a><a href="#ofertas" data-nav-cat="Cozinha e Potes">♜ Cozinha</a><a href="#ofertas" data-nav-cat="Limpeza e Descartáveis">◈ Limpeza</a><a href="#ofertas" data-nav-cat="Decoração e Ambientes">♧ Decoração</a><a href="#ofertas" data-nav-cat="Jardim e Área Externa">✿ Jardim</a><a href="#ofertas" class="special">◇ Ver ofertas</a></div></nav>
 <main><section id="inicio" class="hero"><div class="wrap hero-grid"><div class="hero-copy"><div class="hero-kicker">Achalume · Casa & Construção</div><h1>Encontre melhor. <em>Compre melhor.</em></h1><p>Descubra produtos e ofertas para sua casa, do dia a dia à reforma. Compare informações e confira as condições diretamente nas lojas parceiras.</p><a class="cta" href="#ofertas">◇ Explorar ofertas <span aria-hidden="true">→</span></a></div><div class="hero-photo" role="img" aria-label="Ambiente doméstico contemporâneo com decoração e ferramentas de reforma"></div></div></section>
 <div class="wrap" id="categorias"><div class="categories" role="group" aria-label="Escolher categoria">
 <button class="category" data-cat="Utilidades Domésticas"><span class="emoji">🧺</span><span class="cat-text">Utilidades<br>Domésticas</span></button>
@@ -81,11 +82,26 @@
 <button type="button" class="filter" data-filter="Decoração e Ambientes">Decoração</button>
 <button type="button" class="filter" data-filter="Jardim e Área Externa">Jardim</button>
 <button type="button" class="filter" data-filter="Casa Inteligente">Casa inteligente</button>
-</div><div id="catalogo" class="products" aria-live="polite"></div><p class="notice">Este é um site de recomendações. Links de afiliado podem gerar comissão para o Achalume. Descontos são informados pelas lojas parceiras e podem mudar. Verifique preço, frete e condições na loja antes de comprar.</p></div></section>
+</div><div class="catalog-toolbar">
+  <p id="resultCount" class="catalog-count" role="status" aria-live="polite">Carregando ofertas...</p>
+  <div class="catalog-tools">
+    <button id="resetFilters" class="reset-filters" type="button">Limpar filtros</button>
+    <label for="sortProducts">Ordenar por</label>
+    <select id="sortProducts" aria-label="Ordenar ofertas">
+      <option value="destaques">Destaques</option>
+      <option value="preco-crescente">Menor preço</option>
+      <option value="preco-decrescente">Maior preço</option>
+      <option value="desconto">Maior desconto informado</option>
+      <option value="avaliacao">Melhor avaliação</option>
+      <option value="vendas">Mais vendidos</option>
+    </select>
+  </div>
+</div>
+<div id="catalogo" class="products" aria-live="polite"></div><p class="notice">Este é um site de recomendações. Links de afiliado podem gerar comissão para o Achalume. Descontos são informados pelas lojas parceiras e podem mudar. Verifique preço, frete e condições na loja antes de comprar.</p></div></section>
 <section class="section" id="vantagens"><div class="wrap"><div class="feature-strip"><article class="feature"><div class="feature-icon">⌕</div><div><h3>Encontre com facilidade</h3><p>Explore utensílios, descartáveis, organização, ferramentas e itens de reforma.</p></div></article><article class="feature"><div class="feature-icon">♢</div><div><h3>Informações transparentes</h3><p>Exibimos ofertas somente quando recebemos dados confiáveis de fontes autorizadas.</p></div></article><article class="feature"><div class="feature-icon">⌂</div><div><h3>Do cotidiano à reforma</h3><p>Escolhas para limpar, cozinhar, organizar, decorar e reformar.</p></div></article></div></div></section>
 <section class="section calc-band" id="calculadora"><div class="wrap"><div class="section-h"><div><h2>Planeje seus materiais</h2><p class="muted">Uma calculadora simples de piso e tinta para ajudar na organização da reforma.</p></div></div><div class="calc-card"><div class="calc-grid calc"><div><label for="tipo">O que você vai calcular?</label><select id="tipo"><option value="piso">Pisos / revestimentos</option><option value="tinta">Tinta</option></select></div><div><label for="area">Área (m²)</label><input id="area" type="number" min="0.1" step="0.1" value="20"></div><div><label for="perda">Margem extra (%)</label><input id="perda" type="number" min="0" max="50" step="1" value="10"></div><div><label for="rendimento" id="labelRendimento">Área por caixa (m²)</label><input id="rendimento" type="number" min="0.1" step="0.1" value="2"></div></div><div class="calc-result"><span id="resultTitle">Quantidade aproximada</span><br><strong id="resultValue">—</strong><div class="muted small" id="resultHelp"></div></div><p class="small muted">Estimativas informativas. Confira rendimentos, número de demãos e perdas de recorte com o fabricante ou profissional responsável.</p></div></div></section>
-<section class="section" id="metodo"><div class="wrap"><div class="section-h"><div><h2>Como funciona o Achalume</h2><p class="muted">Produtos e links dependem de integração com parceiros autorizados.</p></div></div><p>O Achalume ajuda você a descobrir produtos para sua casa. Não realizamos a venda: a compra ocorre diretamente na loja parceira. Não exibimos avaliações, descontos nem preços que não tenham sido fornecidos ou verificados.</p></div></section></main>
-<footer class="footer"><div class="wrap footer-grid"><div><strong>⌂ Achalume — Casa & Construção</strong><p>Encontre melhor. Compre melhor.</p><small>Vitrine em integração. Nenhuma compra é processada neste site.</small></div><div class="small">© <span id="year"></span> Achalume<br>Links de afiliados identificados</div></div></footer><div class="toast" id="toast" role="status" aria-live="polite"></div>
+<section class="section" id="metodo"><div class="wrap"><div class="section-h"><div><h2>Como funciona o Achalume</h2><p class="muted">A compra acontece nas lojas parceiras; preços e condições podem mudar.</p></div></div><p>O Achalume ajuda você a descobrir produtos para sua casa. Não realizamos a venda: a compra ocorre diretamente na loja parceira. Não exibimos avaliações, descontos nem preços que não tenham sido fornecidos ou verificados.</p></div></section></main>
+<footer class="footer"><div class="wrap footer-grid"><div><strong>⌂ Achalume — Casa & Construção</strong><p>Encontre melhor. Compre melhor.</p><small>Compras realizadas diretamente nas lojas parceiras. O Achalume pode receber comissões por indicações.</small></div><div class="small">© <span id="year"></span> Achalume<br>Links de afiliados identificados</div></div></footer><div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -110,9 +126,119 @@ let products=[],currentCat='Todos',favoritesOnly=false,favorites=new Set();try{f
 function categoryMatch(p,category){if(category==='Todos')return true;const text=canon(p.categoria||'');return (categories[category]||[canon(category)]).some(x=>text.includes(x))}
 function toast(msg){const el=$('#toast');el.textContent=msg;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),2700)}
 function el(tag,className,content){const node=document.createElement(tag);if(className)node.className=className;if(content!==undefined)node.textContent=String(content);return node}
-function render(){let q=canon($('#search').value.trim());const result=products.filter(p=>categoryMatch(p,currentCat)&&canon(p.nome).includes(q)&&(!favoritesOnly||favorites.has(String(p.id||p.link||p.nome))));const grid=$('#catalogo');grid.replaceChildren();if(!result.length){const empty=el('div','empty');empty.append(el('div','empty-icon',favoritesOnly?'♡':'⌂'),el('h3','',favoritesOnly?'Você ainda não salvou produtos':'Ainda não há ofertas verificadas aqui'),el('p','',favoritesOnly?'Toque no coração dos produtos para guardá-los nesta lista.':(products.length ? 'Não encontramos ofertas nesta seleção. Tente outra categoria ou busca.' : 'Estamos atualizando nossas ofertas. Volte em breve.')));grid.append(empty);return}for(const p of result){const card=el('article','product');const photo=el('div','product-picture');const image=safeUrl(p.imagem);if(image){const img=el('img');img.src=image;img.alt=String(p.nome||'Produto');img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>img.replaceWith(el('span','product-placeholder','⌂'));photo.append(img)}else photo.append(el('span','product-placeholder','⌂'));const id=String(p.id||p.link||p.nome);const heart=el('button','favorite'+(favorites.has(id)?' active':''),favorites.has(id)?'♥':'♡');heart.setAttribute('aria-label','Adicionar ou remover dos favoritos');heart.addEventListener('click',()=>{if(favorites.has(id))favorites.delete(id);else favorites.add(id);try{localStorage.setItem('garimpai:favoritos',JSON.stringify([...favorites]))}catch{}render();toast(favorites.has(id)?'Adicionado aos favoritos':'Removido dos favoritos')});photo.append(heart);const off=Number(p.descontoInformado);if(p.descontoInformado!==null&&p.descontoInformado!==undefined&&p.descontoInformado!==''&&Number.isFinite(off)&&off>=1&&off<=95){const badge=el('span','discount-badge',`${Math.round(off)}% OFF`);badge.title='Desconto informado pela loja parceira. Confirme as condições antes de comprar.';photo.append(badge)}const body=el('div','product-body');body.append(el('span','small-tag',p.categoria||'Casa & Construção'),el('h3','',p.nome||'Produto'),el('div','source',p.origem||'Parceiro'));if(Number.isFinite(Number(p.preco))&&Number(p.preco)>0)body.append(el('div','price',fmt(p.preco)));const href=safeUrl(p.link);if(href){const a=el('a','product-action','Ver na loja parceira ↗');a.href=href;a.rel='sponsored nofollow noopener noreferrer';a.target='_blank';body.append(a)}else body.append(el('div','product-action','Em homologação'));card.append(photo,body);grid.append(card)}}
+function numeric(value, fallback = 0) {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : fallback;
+}
+function sortedProducts(items) {
+  const mode = $('#sortProducts').value;
+  const arr = [...items];
+  const byPrice = p => numeric(p.preco, Infinity) > 0 ? numeric(p.preco, Infinity) : Infinity;
+  if (mode === 'preco-crescente') arr.sort((a,b) => byPrice(a) - byPrice(b));
+  else if (mode === 'preco-decrescente') arr.sort((a,b) => (byPrice(b) === Infinity ? -1 : byPrice(b)) - (byPrice(a) === Infinity ? -1 : byPrice(a)));
+  else if (mode === 'desconto') arr.sort((a,b) => numeric(b.descontoInformado) - numeric(a.descontoInformado));
+  else if (mode === 'avaliacao') arr.sort((a,b) => numeric(b.nota) - numeric(a.nota));
+  else if (mode === 'vendas') arr.sort((a,b) => numeric(b.vendas) - numeric(a.vendas));
+  else arr.sort((a,b) => numeric(b.score) - numeric(a.score));
+  return arr;
+}
+function render() {
+  const q = canon($('#search').value.trim());
+  const filtered = products.filter(p =>
+    categoryMatch(p,currentCat) &&
+    canon(p.nome).includes(q) &&
+    (!favoritesOnly || favorites.has(String(p.id || p.link || p.nome)))
+  );
+  const result = sortedProducts(filtered);
+  $('#resultCount').textContent = result.length === 1
+    ? '1 oferta encontrada'
+    : `${result.length} ofertas encontradas`;
+  $('#resetFilters').hidden = !(currentCat !== 'Todos' || q || favoritesOnly || $('#sortProducts').value !== 'destaques');
+  const grid = $('#catalogo');
+  grid.replaceChildren();
+  if (!result.length) {
+    const empty = el('div','empty');
+    const heading = favoritesOnly ? 'Você ainda não salvou produtos' : 'Nenhuma oferta encontrada nesta seleção';
+    const message = favoritesOnly
+      ? 'Toque no coração dos produtos para guardá-los nesta lista.'
+      : (products.length ? 'Experimente outra categoria ou busca.' : 'Estamos atualizando nossas ofertas. Volte em breve.');
+    empty.append(el('div','empty-icon',favoritesOnly?'♡':'⌂'),el('h3','',heading),el('p','',message));
+    if (products.length && (currentCat !== 'Todos' || q || favoritesOnly)) {
+      const reset = el('button','filter','Ver todas as ofertas');
+      reset.type = 'button';
+      reset.style.marginTop = '18px';
+      reset.addEventListener('click',resetAll);
+      empty.append(reset);
+    }
+    grid.append(empty);
+    return;
+  }
+  for (const p of result) {
+    const card = el('article','product');
+    const photo = el('div','product-picture');
+    const image = safeUrl(p.imagem);
+    if (image) {
+      const img = el('img');
+      img.src = image;
+      img.alt = String(p.nome || 'Produto');
+      img.loading = 'lazy';
+      img.referrerPolicy = 'no-referrer';
+      img.onerror = () => img.replaceWith(el('span','product-placeholder','⌂'));
+      photo.append(img);
+    } else photo.append(el('span','product-placeholder','⌂'));
+    const id = String(p.id || p.link || p.nome);
+    const heart = el('button','favorite'+(favorites.has(id)?' active':''),favorites.has(id)?'♥':'♡');
+    heart.setAttribute('aria-label','Adicionar ou remover dos favoritos');
+    heart.addEventListener('click',()=>{
+      if(favorites.has(id)) favorites.delete(id);
+      else favorites.add(id);
+      try { localStorage.setItem('garimpai:favoritos',JSON.stringify([...favorites])); } catch {}
+      render();
+      toast(favorites.has(id)?'Adicionado aos favoritos':'Removido dos favoritos');
+    });
+    photo.append(heart);
+    const off = Number(p.descontoInformado);
+    if (p.descontoInformado!==null && p.descontoInformado!==undefined && p.descontoInformado!=='' && Number.isFinite(off) && off>=1 && off<=95) {
+      const badge = el('span','discount-badge',`${Math.round(off)}% OFF`);
+      badge.title='Desconto informado pela loja parceira. Confirme as condições antes de comprar.';
+      photo.append(badge);
+    }
+    const body=el('div','product-body');
+    body.append(
+      el('span','small-tag',p.categoria||'Casa & Construção'),
+      el('h3','',p.nome||'Produto'),
+      el('div','source',p.origem||'Parceiro')
+    );
+    if(Number.isFinite(Number(p.preco))&&Number(p.preco)>0) body.append(el('div','price',fmt(p.preco)));
+    const href=safeUrl(p.link);
+    if(href) {
+      const a=el('a','product-action','Ver na loja parceira ↗');
+      a.href=href;
+      a.rel='sponsored nofollow noopener noreferrer';
+      a.target='_blank';
+      body.append(a);
+    } else body.append(el('div','product-action','Em homologação'));
+    card.append(photo,body);
+    grid.append(card);
+  }
+}
 function setCat(c){favoritesOnly=false;currentCat=c;$$('[data-cat]').forEach(b=>b.classList.toggle('active',b.dataset.cat===c));$$('[data-filter]').forEach(b=>b.classList.toggle('active',b.dataset.filter===c));render();$('#ofertas').scrollIntoView({behavior:'smooth'})}
-$$('[data-cat]').forEach(b=>b.addEventListener('click',()=>setCat(b.dataset.cat)));
+$('[data-cat]').forEach(b=>b.addEventListener('click',()=>setCat(b.dataset.cat)));
+$('[data-nav-cat]').forEach(a=>a.addEventListener('click',e=>{
+  e.preventDefault();
+  setCat(a.dataset.navCat);
+}));
+$('#sortProducts').addEventListener('change',render);
+function resetAll() {
+  favoritesOnly = false;
+  currentCat = 'Todos';
+  $('#search').value = '';
+  $('#sortProducts').value = 'destaques';
+  $('[data-cat]').forEach(b=>b.classList.remove('active'));
+  $('[data-filter]').forEach(b=>b.classList.toggle('active',b.dataset.filter==='Todos'));
+  render();
+}
+$('#resetFilters').addEventListener('click',resetAll);
 $$('[data-filter]').forEach(b=>b.addEventListener('click',()=>setCat(b.dataset.filter)));
 $('#favTop').addEventListener('click',()=>{favoritesOnly=!favoritesOnly;currentCat='Todos';$$('[data-filter]').forEach(b=>b.classList.toggle('active',b.dataset.filter==='Todos'&&!favoritesOnly));render();$('#ofertas').scrollIntoView({behavior:'smooth'});toast(favoritesOnly?'Mostrando favoritos':'Mostrando todos os produtos')});
 $('#searchForm').addEventListener('submit',e=>{e.preventDefault();render();$('#ofertas').scrollIntoView({behavior:'smooth'})});$('#search').addEventListener('input',render);
