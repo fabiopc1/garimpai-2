@@ -268,6 +268,23 @@ export default async () => {
       candidatos
     );
 
+    // Diferencia os IDs da rodada dos que ja existiam na vitrine.
+    const idsAnteriores = new Set(
+      (anteriorValido ? lista(anterior?.products) : [])
+        .map(chaveProduto)
+    );
+    const conhecidos = novos.filter(
+      produto => idsAnteriores.has(chaveProduto(produto))
+    ).length;
+    const ausentesAntes = novos.length - conhecidos;
+
+    console.log(
+      "Achalume descoberta: " +
+      `${ausentesAntes} IDs ausentes da vitrine anterior; ` +
+      `${conhecidos} IDs ja conhecidos; ` +
+      `${novos.length} elegiveis unicos na coleta`
+    );
+    // Nao mede produtos ineditos no arquivo permanente.
     console.log(
       `Achalume: ${recebidos} recebidos; ` +
       `${novos.length} elegiveis na coleta; ` +
