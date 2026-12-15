@@ -34,6 +34,38 @@
 .product-rating .rating-label{font-size:11px;color:#777a7d}
 .product-sales,.product-seller{font-size:11px;color:#74787b;margin:1px 0}
 .price-to-check{font-size:14px;font-weight:700;color:#80562c;margin-top:auto;padding:9px 0}
+
+/* Compra direta por afiliado e visualizacao rapida opcional */
+.product-photo-open{border:0;padding:0;background:transparent;display:block;width:100%;height:100%;cursor:zoom-in}
+.product-photo-open:focus-visible,.product-title-button:focus-visible,.product-details-action:focus-visible,.quickview-close:focus-visible{outline:3px solid #e86b23;outline-offset:2px}
+.product-title-button{font:inherit;font-weight:inherit;line-height:inherit;text-align:left;color:inherit;border:0;background:transparent;padding:0;cursor:pointer}
+.product-title-button:hover{text-decoration:underline;text-decoration-color:#d85d1b}
+.product-details-action{margin-top:8px;background:transparent;border:1px solid #d9cbc0;border-radius:10px;color:#73523e;font-size:12px;font-weight:750;padding:9px;cursor:pointer}
+.product-details-action:hover{background:#fff5ed;border-color:#ec985b}
+.product-quickview{border:0;border-radius:20px;padding:0;width:min(880px,calc(100% - 30px));max-height:min(92dvh,900px);overflow:auto;box-shadow:0 24px 80px #0005;color:#292d31}
+.product-quickview::backdrop{background:#161c21ad}
+.quickview-close{position:sticky;top:12px;left:calc(100% - 58px);z-index:3;background:#fff;border:1px solid #e4dad1;border-radius:50%;width:38px;height:38px;font-size:23px;line-height:1;cursor:pointer;display:grid;place-items:center;margin:12px 12px -50px auto}
+.quickview-content{padding:32px 28px 30px}
+.quickview-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:28px;align-items:start}
+.quickview-image{background:#f5f3f1;border-radius:15px;display:grid;place-items:center;min-height:325px;overflow:hidden}
+.quickview-image img{width:100%;height:325px;object-fit:contain}
+.quickview-image-fallback{font-size:52px;color:#9b9c99}
+.quickview-thumbs{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.quickview-thumb{width:58px;height:58px;border:2px solid #ece5de;border-radius:8px;background:#f6f4f2;padding:3px;cursor:pointer;overflow:hidden}
+.quickview-thumb[aria-pressed="true"]{border-color:#e86b23}
+.quickview-thumb img{width:100%;height:100%;object-fit:contain}
+.quickview-details h2{font-size:24px;line-height:1.25;margin:8px 0 16px}
+.quickview-details .quickview-price{font-weight:850;font-size:29px;margin:14px 0 6px}
+.quickview-details .quickview-muted{font-size:13px;color:#74787b;line-height:1.55;margin:8px 0}
+.quickview-details .quickview-rating{display:flex;flex-wrap:wrap;align-items:center;gap:7px;font-size:14px;margin:10px 0}
+.quickview-details .quickview-rating b{color:#282d31}
+.quickview-details .quickview-star{font-size:21px;color:#db8a19}
+.quickview-buy{display:block;background:#e86b23;color:#fff;font-weight:800;text-align:center;padding:14px;border-radius:11px;margin-top:19px}
+.quickview-buy:hover{background:#c95818}
+.quickview-review-link{display:inline-block;color:#a75019;text-decoration:underline;text-underline-offset:3px;font-weight:650;font-size:13px;margin:11px 0}
+.quickview-purchase-note{color:#74787b;font-size:12px;line-height:1.5;margin:10px 0}
+@media(max-width:660px){.quickview-content{padding:30px 18px 24px}.quickview-grid{grid-template-columns:1fr;gap:17px}.quickview-image{min-height:210px}.quickview-image img{height:220px}.quickview-details h2{font-size:20px}.quickview-close{margin-top:8px;margin-right:8px}}
+
 </style>
 </head>
 <body>
@@ -109,6 +141,10 @@
 <section class="section" id="vantagens"><div class="wrap"><div class="feature-strip"><article class="feature"><div class="feature-icon">⌕</div><div><h3>Encontre com facilidade</h3><p>Explore utensílios, descartáveis, organização, ferramentas e itens de reforma.</p></div></article><article class="feature"><div class="feature-icon">♢</div><div><h3>Informações transparentes</h3><p>Exibimos ofertas somente quando recebemos dados confiáveis de fontes autorizadas.</p></div></article><article class="feature"><div class="feature-icon">⌂</div><div><h3>Do cotidiano à reforma</h3><p>Escolhas para limpar, cozinhar, organizar, decorar e reformar.</p></div></article></div></div></section>
 <section class="section calc-band" id="calculadora"><div class="wrap"><div class="section-h"><div><h2>Planeje seus materiais</h2><p class="muted">Uma calculadora simples de piso e tinta para ajudar na organização da reforma.</p></div></div><div class="calc-card"><div class="calc-grid calc"><div><label for="tipo">O que você vai calcular?</label><select id="tipo"><option value="piso">Pisos / revestimentos</option><option value="tinta">Tinta</option></select></div><div><label for="area">Área (m²)</label><input id="area" type="number" min="0.1" step="0.1" value="20"></div><div><label for="perda">Margem extra (%)</label><input id="perda" type="number" min="0" max="50" step="1" value="10"></div><div><label for="rendimento" id="labelRendimento">Área por caixa (m²)</label><input id="rendimento" type="number" min="0.1" step="0.1" value="2"></div></div><div class="calc-result"><span id="resultTitle">Quantidade aproximada</span><br><strong id="resultValue">—</strong><div class="muted small" id="resultHelp"></div></div><p class="small muted">Estimativas informativas. Confira rendimentos, número de demãos e perdas de recorte com o fabricante ou profissional responsável.</p></div></div></section>
 <section class="section" id="metodo"><div class="wrap"><div class="section-h"><div><h2>Como funciona o Achalume</h2><p class="muted">A compra acontece nas lojas parceiras; preços e condições podem mudar.</p></div></div><p>O Achalume ajuda você a descobrir produtos para sua casa. Não realizamos a venda: a compra ocorre diretamente na loja parceira. Não exibimos avaliações, descontos nem preços que não tenham sido fornecidos ou verificados.</p></div></section></main>
+<dialog id="productQuickView" class="product-quickview" aria-label="Detalhes do produto">
+  <button id="quickviewClose" class="quickview-close" type="button" aria-label="Fechar detalhes">×</button>
+  <div id="quickviewContent" class="quickview-content"></div>
+</dialog>
 <footer class="footer"><div class="wrap footer-grid"><div><strong>⌂ Achalume — Casa & Construção</strong><p>Encontre melhor. Compre melhor.</p><small>Compras realizadas diretamente nas lojas parceiras. O Achalume pode receber comissões por indicações.</small></div><div class="small">© <span id="year"></span> Achalume<br>Links de afiliados identificados</div></div></footer><div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 'use strict';
@@ -150,6 +186,117 @@ function sortedProducts(items) {
   else arr.sort((a,b) => numeric(b.score) - numeric(a.score));
   return arr;
 }
+
+// Janela local de informacoes; compra e carrinho continuam na loja parceira.
+function openQuickView(p) {
+  const dialog = $('#productQuickView');
+  const content = $('#quickviewContent');
+  const href = safeUrl(p.link);
+  const prevFocus = document.activeElement;
+  const media = el('div','quickview-media');
+  const imageBox = el('div','quickview-image');
+  const photos = [];
+  for (const url of [...(Array.isArray(p.imagens) ? p.imagens : []),p.imagem]) {
+    const safe = safeUrl(url);
+    if (safe && !photos.includes(safe)) photos.push(safe);
+  }
+  const mainImage = el('img');
+  if (photos.length) {
+    mainImage.src = photos[0];
+    mainImage.alt = String(p.nome || 'Foto do produto');
+    mainImage.referrerPolicy = 'no-referrer';
+    mainImage.onerror = () => mainImage.replaceWith(el('span','quickview-image-fallback','⌂'));
+    imageBox.append(mainImage);
+  } else {
+    imageBox.append(el('span','quickview-image-fallback','⌂'));
+  }
+  media.append(imageBox);
+  if (photos.length > 1) {
+    const thumbs = el('div','quickview-thumbs');
+    photos.forEach((url,i) => {
+      const thumb = el('button','quickview-thumb');
+      thumb.type = 'button';
+      thumb.setAttribute('aria-label','Ver foto ' + (i + 1));
+      thumb.setAttribute('aria-pressed',String(i===0));
+      const img = el('img');
+      img.src = url;
+      img.alt = '';
+      img.loading = 'lazy';
+      img.referrerPolicy = 'no-referrer';
+      thumb.append(img);
+      thumb.addEventListener('click',() => {
+        mainImage.src = url;
+        thumbs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===thumb)));
+      });
+      thumbs.append(thumb);
+    });
+    media.append(thumbs);
+  }
+
+  const details = el('div','quickview-details');
+  details.append(
+    el('span','small-tag',p.categoria || 'Casa & Construção'),
+    el('h2','',p.nome || 'Produto')
+  );
+  if (p.loja) details.append(el('p','quickview-muted','Vendido por: ' + String(p.loja)));
+  const note = Number(p.nota);
+  if (p.nota !== null && p.nota !== undefined && p.nota !== '' &&
+      Number.isFinite(note) && note >= 0 && note <= 5) {
+    const rating = el('div','quickview-rating');
+    rating.append(
+      el('span','quickview-star','★'),
+      el('b','',note.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1}) + ' / 5'),
+      el('span','','avaliação média na ' + (p.origem === 'Shopee' ? 'Shopee' : 'loja parceira'))
+    );
+    details.append(rating);
+  }
+  const sales = Number(p.vendas);
+  if (p.vendas !== null && p.vendas !== undefined && p.vendas !== '' &&
+      Number.isFinite(sales) && sales > 0) {
+    details.append(el('p','quickview-muted',Math.floor(sales).toLocaleString('pt-BR') + ' vendas informadas'));
+  }
+  if (Number.isFinite(Number(p.preco)) && Number(p.preco) > 0) {
+    details.append(el('div','quickview-price',fmt(p.preco)));
+  } else {
+    details.append(el('div','price-to-check','Preço a consultar na loja'));
+  }
+  if (href) {
+    const buy = el('a','quickview-buy',p.origem === 'Shopee' ? 'Comprar na Shopee ↗' : 'Comprar na loja parceira ↗');
+    buy.href = href;
+    buy.target = '_blank';
+    buy.rel = 'sponsored nofollow noopener noreferrer';
+    details.append(buy);
+    details.append(el('p','quickview-purchase-note','Você será direcionado ao anúncio original para selecionar opções, verificar frete e finalizar o pagamento na loja.'));
+    if (p.nota !== null && p.nota !== undefined && Number.isFinite(note)) {
+      const reviewLink = el('a','quickview-review-link','Conferir avaliações na loja ↗');
+      reviewLink.href = href;
+      reviewLink.target = '_blank';
+      reviewLink.rel = 'sponsored nofollow noopener noreferrer';
+      details.append(reviewLink);
+    }
+  } else {
+    details.append(el('p','quickview-muted','Produto indisponível para compra neste momento.'));
+  }
+  const grid = el('div','quickview-grid');
+  grid.append(media,details);
+  content.replaceChildren(grid);
+  if (typeof dialog.showModal === 'function' && !dialog.open) {
+    dialog.showModal();
+    dialog._previousFocus = prevFocus;
+  }
+}
+const quickviewDialog = $('#productQuickView');
+$('#quickviewClose').addEventListener('click',()=>quickviewDialog.close());
+quickviewDialog.addEventListener('click',e=>{
+  if (e.target === quickviewDialog) quickviewDialog.close();
+});
+quickviewDialog.addEventListener('close',()=>{
+  if (quickviewDialog._previousFocus && typeof quickviewDialog._previousFocus.focus === 'function') {
+    quickviewDialog._previousFocus.focus();
+  }
+  quickviewDialog._previousFocus = null;
+});
+
 function render() {
   const q = canon($('#search').value.trim());
   const filtered = products.filter(p =>
@@ -184,6 +331,10 @@ function render() {
   for (const p of result) {
     const card = el('article','product');
     const photo = el('div','product-picture');
+    const photoOpen = el('button','product-photo-open');
+    photoOpen.type = 'button';
+    photoOpen.setAttribute('aria-label','Ver detalhes de ' + String(p.nome || 'produto'));
+    photoOpen.addEventListener('click',()=>openQuickView(p));
     const image = safeUrl(p.imagem);
     if (image) {
       const img = el('img');
@@ -192,8 +343,9 @@ function render() {
       img.loading = 'lazy';
       img.referrerPolicy = 'no-referrer';
       img.onerror = () => img.replaceWith(el('span','product-placeholder','⌂'));
-      photo.append(img);
-    } else photo.append(el('span','product-placeholder','⌂'));
+      photoOpen.append(img);
+    } else photoOpen.append(el('span','product-placeholder','⌂'));
+    photo.append(photoOpen);
     const id = String(p.id || p.link || p.nome);
     const heart = el('button','favorite'+(favorites.has(id)?' active':''),favorites.has(id)?'♥':'♡');
     heart.setAttribute('aria-label','Adicionar ou remover dos favoritos');
@@ -212,9 +364,14 @@ function render() {
       photo.append(badge);
     }
     const body=el('div','product-body');
+    const heading = el('h3','');
+    const headingButton = el('button','product-title-button',p.nome||'Produto');
+    headingButton.type = 'button';
+    headingButton.addEventListener('click',()=>openQuickView(p));
+    heading.append(headingButton);
     body.append(
       el('span','small-tag',p.categoria||'Casa & Construção'),
-      el('h3','',p.nome||'Produto'),
+      heading,
       el('div','source',p.origem||'Parceiro')
     );
     // Nota da plataforma parceira: nunca confundir com avaliacao do Achalume.
@@ -245,12 +402,16 @@ function render() {
     }
     const href=safeUrl(p.link);
     if(href) {
-      const a=el('a','product-action',p.precoAConsultar ? 'Consultar na loja ↗' : 'Ver na loja parceira ↗');
+      const a=el('a','product-action',p.precoAConsultar ? 'Consultar preço na loja ↗' : (p.origem === 'Shopee' ? 'Comprar na Shopee ↗' : 'Comprar na loja parceira ↗'));
       a.href=href;
       a.rel='sponsored nofollow noopener noreferrer';
       a.target='_blank';
       body.append(a);
     } else body.append(el('div','product-action','Em homologação'));
+    const more = el('button','product-details-action','Ver detalhes');
+    more.type = 'button';
+    more.addEventListener('click',()=>openQuickView(p));
+    body.append(more);
     card.append(photo,body);
     grid.append(card);
   }
