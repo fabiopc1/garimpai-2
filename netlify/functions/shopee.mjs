@@ -91,7 +91,7 @@ function classificarProduto(nome) {
   )?.nome || null;
 }
 
-async function consultarShopee(argumentos) {
+async function consultarShopee(argumentos, timeoutMs = 15000) {
   const appId = process.env.SHOPEE_APP_ID?.trim();
   const secret = process.env.SHOPEE_APP_SECRET?.trim();
 
@@ -141,7 +141,7 @@ async function consultarShopee(argumentos) {
       Authorization: authorization
     },
     body,
-    signal: AbortSignal.timeout(15000)
+    signal: AbortSignal.timeout(timeoutMs)
   });
 
   if (!response.ok) {
@@ -207,6 +207,32 @@ function filtrarProdutos(produtos) {
   }
 
   return { aprovados, foraDoNicho };
+}
+
+
+// Consulta somente o anuncio registrado, sem depender de paginas gerais.
+// Resultado nulo significa que a oferta nao apareceu na API,
+// e NAO comprova que o produto esta sem estoque na loja.
+export async function consultarOfertaPorId(shopId, itemId) {
+  const loja = String(shopId ?? "");
+  const item = String(itemId ?? "");
+
+  if (
+    !/^[1-9][0-9]{0,18}$/.test(loja) ||
+    !/^[1-9][0-9]{0,18}$/.test(item)
+  ) {
+    throw new Error("Identificadores Shopee invalidos");
+  }
+
+  const nodes = await consultarShopee(
+    `shopId: ${loja}, itemId: ${item}, page: 1,`,
+    6000
+  );
+
+  return nodes.find(p =>
+    String(p?.shopId) === loja &&
+    String(p?.itemId) === item
+  ) || null;
 }
 
 export async function downloadShopee() {
