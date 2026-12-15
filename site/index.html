@@ -33,6 +33,7 @@
 .product-rating strong{font-size:14px;color:#2a2e30}
 .product-rating .rating-label{font-size:11px;color:#777a7d}
 .product-sales,.product-seller{font-size:11px;color:#74787b;margin:1px 0}
+.price-to-check{font-size:14px;font-weight:700;color:#80562c;margin-top:auto;padding:9px 0}
 </style>
 </head>
 <body>
@@ -158,8 +159,8 @@ function render() {
   );
   const result = sortedProducts(filtered);
   $('#resultCount').textContent = result.length === 1
-    ? '1 oferta encontrada'
-    : `${result.length} ofertas encontradas`;
+    ? '1 produto encontrado'
+    : `${result.length} produtos encontrados`;
   $('#resetFilters').hidden = !(currentCat !== 'Todos' || q || favoritesOnly || $('#sortProducts').value !== 'destaques');
   const grid = $('#catalogo');
   grid.replaceChildren();
@@ -235,10 +236,16 @@ function render() {
     if (loja && loja !== String(p.origem || '').trim()) {
       body.append(el('div','product-seller','Vendedor: ' + loja));
     }
-    if(Number.isFinite(Number(p.preco))&&Number(p.preco)>0) body.append(el('div','price',fmt(p.preco)));
+    if (Number.isFinite(Number(p.preco)) && Number(p.preco) > 0) {
+      body.append(el('div','price',fmt(p.preco)));
+    } else {
+      const consulta = el('div','price-to-check','Consultar preço na loja');
+      consulta.title = 'Preço ainda não confirmado na coleta mais recente.';
+      body.append(consulta);
+    }
     const href=safeUrl(p.link);
     if(href) {
-      const a=el('a','product-action','Ver na loja parceira ↗');
+      const a=el('a','product-action',p.precoAConsultar ? 'Consultar na loja ↗' : 'Ver na loja parceira ↗');
       a.href=href;
       a.rel='sponsored nofollow noopener noreferrer';
       a.target='_blank';
@@ -280,7 +287,7 @@ async function load() {
       : [];
     // Avisos operacionais ficam nos logs e na API, não na vitrine.
     $('#status').textContent = products.length
-      ? `${products.length} produtos disponíveis · confira preços e condições na loja parceira`
+      ? `${products.length} produtos no catálogo · confira preços e condições na loja parceira`
       : 'Estamos atualizando nossas ofertas. Confira novamente em breve.';
     render();
   } catch (error) {
