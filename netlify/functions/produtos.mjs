@@ -2,6 +2,7 @@
 import { getStore } from "@netlify/blobs";
 
 const HORA = 60 * 60 * 1000;
+const MAX_IDADE_PRECO_MS = 24 * HORA;
 
 const headers = {
   "content-type": "application/json; charset=utf-8",
@@ -172,8 +173,15 @@ export default async function handler() {
       });
     }
 
+    // O horario global da publicacao nao renova o preco antigo.
+    // Nao mostrar anuncios sem observacao nas ultimas 24 horas.
     const produtos = Array.isArray(saved.products)
-      ? saved.products
+      ? saved.products.filter(produto => {
+          const observado = dataValida(produto?.atualizado);
+          return observado !== null &&
+            observado <= agora + 60_000 &&
+            agora - observado <= MAX_IDADE_PRECO_MS;
+        })
       : [];
 
     // Promocoes sao opcionais.
