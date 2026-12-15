@@ -187,6 +187,34 @@ function sortedProducts(items) {
   return arr;
 }
 
+// Mede somente cliques de saida, sem cookies, IP ou dados pessoais.
+// Uma falha de medicao jamais impede a compra pelo link de afiliado.
+function registrarSaida(p, posicao) {
+  const id = String(p?.id || '');
+  const origem = String(p?.origem || '');
+  if (!/^[a-zA-Z0-9_-]{1,110}$/.test(id) ||
+      !['Shopee','Awin'].includes(origem)) return;
+
+  const payload = JSON.stringify({
+    id, origem, posicao,
+    tipo: p.precoAConsultar ? 'consultar_preco' : 'comprar'
+  });
+
+  try {
+    if (typeof navigator !== 'undefined' &&
+        typeof navigator.sendBeacon === 'function' &&
+        navigator.sendBeacon('/api/clique', payload)) return;
+    fetch('/api/clique', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+      body: payload,
+      keepalive: true
+    }).catch(()=>{});
+  } catch {
+    // A navegacao ao parceiro nao depende da telemetria.
+  }
+}
+
 // Janela local de informacoes; compra e carrinho continuam na loja parceira.
 function openQuickView(p) {
   const dialog = $('#productQuickView');
@@ -265,6 +293,7 @@ function openQuickView(p) {
     buy.href = href;
     buy.target = '_blank';
     buy.rel = 'sponsored nofollow noopener noreferrer';
+    buy.addEventListener('click',()=>registrarSaida(p,'detalhes'));
     details.append(buy);
     details.append(el('p','quickview-purchase-note','Você será direcionado ao anúncio original para selecionar opções, verificar frete e finalizar o pagamento na loja.'));
     if (p.nota !== null && p.nota !== undefined && Number.isFinite(note)) {
@@ -406,6 +435,7 @@ function render() {
       a.href=href;
       a.rel='sponsored nofollow noopener noreferrer';
       a.target='_blank';
+      a.addEventListener('click',()=>registrarSaida(p,'cartao'));
       body.append(a);
     } else body.append(el('div','product-action','Em homologação'));
     const more = el('button','product-details-action','Ver detalhes');
