@@ -292,17 +292,17 @@ export async function downloadShopee() {
     Date.now() / (6 * 60 * 60 * 1000)
   );
 
-  // Teste de categoria: o ID 100636 aparece em anuncios da Shopee BR
-  // ligados a Casa e Decoracao. O uso na Affiliate API sera validado nos logs.
-  // Se a Shopee rejeitar a consulta, manter o fallback que ja funciona.
-  const paginaCategoria = (rodada % 4) + 1;
-  const sortCategoria = rodada % 2 ? 5 : 2;
+  // A consulta por keyword e productCatId retornou erro 10000
+  // repetidamente nesta conta. Em vez de insistir, experimenta
+  // novas paginas da ordenacao por vendas (sortType 2), cuja
+  // primeira pagina ja respondeu corretamente.
+  const paginaVendas = (rodada % 5) + 2;
 
   const consultas = [
     {
-      nome: `categoria casa pagina ${paginaCategoria}`,
-      argumentos: `productCatId: 100636, listType: 0, ` +
-        `sortType: ${sortCategoria}, page: ${paginaCategoria},`
+      nome: `mais vendidos pagina ${paginaVendas}`,
+      argumentos: `listType: 0, sortType: 2, page: ${paginaVendas},`,
+      teste: true
     },
     // Rodizio entre paginas 1-20 em quatro rodadas de 6 horas.
     // Evita reler sempre as mesmas paginas, sem aumentar consultas.
@@ -321,36 +321,27 @@ export async function downloadShopee() {
   ];
 
   async function executarAlternativa() {
-        try {
-          attemptedQueries++;
-          const alternativos = await consultarShopee(
-            "listType: 0, sortType: 2, page: 1,"
-          );
-
-          successfulQueries++;
-          received += alternativos.length;
-          for (const p of alternativos) {
-            anunciosVistos.add(String(p?.shopId || "") + "|" + String(p?.itemId || ""));
-          }
-
-          const filtrados = filtrarProdutos(alternativos);
-          candidates.push(...filtrados.aprovados);
-          diagnostico(filtrados);
-
-          console.log(
-            "Shopee alternativa populares: " +
-            `${alternativos.length} recebidos, ` +
-            `${filtrados.aprovados.length} elegiveis`
-          );
-        } catch (alternativoErro) {
-          console.error(
-            "Shopee alternativa populares:",
-            alternativoErro.message
-          );
-          warnings.push(
-            "Falha na consulta Shopee: alternativa populares"
-          );
-        }
+    try {
+      attemptedQueries++;
+      // Pagina 1 com sortType 2 ja retornou resultados validos.
+      const alternativos = await consultarShopee(
+        "listType: 0, sortType: 2, page: 1,"
+      );
+      successfulQueries++;
+      received += alternativos.length;
+      for (const p of alternativos) {
+        anunciosVistos.add(String(p?.shopId || "") + "|" + String(p?.itemId || ""));
+      }
+      const filtrados = filtrarProdutos(alternativos);
+      candidates.push(...filtrados.aprovados);
+      diagnostico(filtrados);
+      console.log("Shopee alternativa populares: " +
+        `${alternativos.length} recebidos, ` +
+        `${filtrados.aprovados.length} elegiveis`);
+    } catch (error) {
+      console.error("Shopee alternativa populares:", error.message);
+      warnings.push("Falha na consulta Shopee: alternativa populares");
+    }
   }
 
   for (const consulta of consultas) {
@@ -387,11 +378,11 @@ export async function downloadShopee() {
         `${distintosNovos} anuncios distintos ainda nao vistos na rodada`
       );
 
-      // A API respondeu, mas a categoria nao trouxe itens adequados.
+      // A API respondeu, mas a pagina experimental nao trouxe itens adequados.
       // Faz uma unica consulta alternativa para evitar rodada vazia.
-      if (consulta.nome.startsWith("categoria ") &&
+      if (consulta.teste &&
           filtrados.aprovados.length === 0) {
-        console.warn("Shopee categoria sem elegiveis; consultando populares");
+        console.warn("Shopee pagina experimental sem elegiveis; consultando populares");
         await executarAlternativa();
       }
 
@@ -406,9 +397,9 @@ export async function downloadShopee() {
         consulta.nome
       );
 
-      // Se a busca de categoria falhar, usa os populares
+      // Se a pagina experimental falhar, usa os populares
       // como alternativa conhecida (no maximo sete chamadas).
-      if (consulta.nome.startsWith("categoria ")) {
+      if (consulta.teste) {
         await executarAlternativa();
       }
     }
