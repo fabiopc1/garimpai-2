@@ -474,9 +474,9 @@ export async function downloadShopee() {
     const pagina = Number.isInteger(reg.pagina) && reg.pagina >= 1 && reg.pagina <= MAX_PAGINA ? reg.pagina : 1;
     // A combinação confirmada é reutilizada. Caso contrário, testa
     // modos diferentes e não repete a combinação que acabou de falhar.
-    let modo = modoValido(reg.modo) ? reg.modo :
+    const modo = modoValido(reg.modo) ? reg.modo :
+      modoValido(reg.ultimoModoFalho) ? (reg.ultimoModoFalho + 1) % MODOS.length :
       preferido !== null ? preferido : (sondagem++ % MODOS.length);
-    if (modo === reg.ultimoModoFalho) modo = (modo + 1) % MODOS.length;
     attemptedQueries++;
     reg.ultimaConsulta = new Date().toISOString();
     reg.consultas = (Number(reg.consultas) || 0) + 1;
