@@ -27,16 +27,12 @@
 @media(max-width:380px){.logo-mark{width:44px;height:44px}.logo-name{font-size:25px}.logo-sub{font-size:9px}}
 .catalog-toolbar{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin:-6px 0 20px}.catalog-count{margin:0;font-size:13px;color:#64676a;font-weight:650}.catalog-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.catalog-tools label{font-size:12px;color:#666}.catalog-tools select{background:white;border:1px solid #ddd4cc;padding:9px 13px;border-radius:10px;color:#292d31;max-width:230px}.reset-filters{background:transparent;border:0;color:#bd541c;font-size:13px;font-weight:750;padding:7px;cursor:pointer}.reset-filters:hover{text-decoration:underline}@media(max-width:760px){.catalog-toolbar{align-items:stretch}.catalog-tools{width:100%;justify-content:space-between}.catalog-tools select{max-width:180px}}
 
-/* Avaliacoes de compradores e identificacao transparente da curadoria */
+/* Avaliacoes recebidas das lojas parceiras */
 .product-rating{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0 2px;font-size:13px}
 .product-rating .rating-star{color:#db8a19;font-size:19px;line-height:1}
 .product-rating strong{font-size:14px;color:#2a2e30}
 .product-rating .rating-label{font-size:11px;color:#777a7d}
 .product-sales,.product-seller{font-size:11px;color:#74787b;margin:1px 0}
-.curation-seal{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;border:1px solid #e5cba9;background:#fff8ef;color:#90511e;padding:5px 9px;border-radius:8px;font-size:11px;font-weight:800;margin:11px 0 5px}
-.curation-details{font-size:11px;color:#65676a;margin:0 0 12px}
-.curation-details summary{cursor:pointer;color:#9b541e;font-weight:650;list-style-position:inside}
-.curation-details p{line-height:1.5;margin:5px 0 2px;color:#666}
 </style>
 </head>
 <body>
@@ -239,15 +235,6 @@ function render() {
     if (loja && loja !== String(p.origem || '').trim()) {
       body.append(el('div','product-seller','Vendedor: ' + loja));
     }
-    const selo = el('span','curation-seal','✓ Seleção Achalume');
-    selo.title = 'Seleção automática para a vitrine; não é avaliação ou teste físico do produto.';
-    body.append(selo);
-    const detalhes = el('details','curation-details');
-    detalhes.append(
-      el('summary','','Por que foi selecionado?'),
-      el('p','','O produto passou pelos filtros automáticos para aparecer na vitrine. Consideramos categoria, preço, avaliações e vendas disponíveis. A comissão de afiliado também pode influenciar a ordem dos destaques. O Achalume não testou fisicamente este produto.')
-    );
-    body.append(detalhes);
     if(Number.isFinite(Number(p.preco))&&Number(p.preco)>0) body.append(el('div','price',fmt(p.preco)));
     const href=safeUrl(p.link);
     if(href) {
