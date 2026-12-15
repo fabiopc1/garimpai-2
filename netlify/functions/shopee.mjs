@@ -320,6 +320,39 @@ export async function downloadShopee() {
     )
   ];
 
+  async function executarAlternativa() {
+        try {
+          attemptedQueries++;
+          const alternativos = await consultarShopee(
+            "listType: 0, sortType: 2, page: 1,"
+          );
+
+          successfulQueries++;
+          received += alternativos.length;
+          for (const p of alternativos) {
+            anunciosVistos.add(String(p?.shopId || "") + "|" + String(p?.itemId || ""));
+          }
+
+          const filtrados = filtrarProdutos(alternativos);
+          candidates.push(...filtrados.aprovados);
+          diagnostico(filtrados);
+
+          console.log(
+            "Shopee alternativa populares: " +
+            `${alternativos.length} recebidos, ` +
+            `${filtrados.aprovados.length} elegiveis`
+          );
+        } catch (alternativoErro) {
+          console.error(
+            "Shopee alternativa populares:",
+            alternativoErro.message
+          );
+          warnings.push(
+            "Falha na consulta Shopee: alternativa populares"
+          );
+        }
+  }
+
   for (const consulta of consultas) {
     try {
       attemptedQueries++;
@@ -354,6 +387,14 @@ export async function downloadShopee() {
         `${distintosNovos} anuncios distintos ainda nao vistos na rodada`
       );
 
+      // A API respondeu, mas a categoria nao trouxe itens adequados.
+      // Faz uma unica consulta alternativa para evitar rodada vazia.
+      if (consulta.nome.startsWith("categoria ") &&
+          filtrados.aprovados.length === 0) {
+        console.warn("Shopee categoria sem elegiveis; consultando populares");
+        await executarAlternativa();
+      }
+
     } catch (error) {
       console.error(
         `Shopee ${consulta.nome}:`,
@@ -368,36 +409,7 @@ export async function downloadShopee() {
       // Se a busca de categoria falhar, usa os populares
       // como alternativa conhecida (no maximo sete chamadas).
       if (consulta.nome.startsWith("categoria ")) {
-        try {
-          attemptedQueries++;
-          const alternativos = await consultarShopee(
-            "listType: 0, sortType: 2, page: 1,"
-          );
-
-          successfulQueries++;
-          received += alternativos.length;
-          for (const p of alternativos) {
-            anunciosVistos.add(String(p?.shopId || "") + "|" + String(p?.itemId || ""));
-          }
-
-          const filtrados = filtrarProdutos(alternativos);
-          candidates.push(...filtrados.aprovados);
-          diagnostico(filtrados);
-
-          console.log(
-            "Shopee alternativa populares: " +
-            `${alternativos.length} recebidos, ` +
-            `${filtrados.aprovados.length} elegiveis`
-          );
-        } catch (alternativoErro) {
-          console.error(
-            "Shopee alternativa populares:",
-            alternativoErro.message
-          );
-          warnings.push(
-            "Falha na consulta Shopee: alternativa populares"
-          );
-        }
+        await executarAlternativa();
       }
     }
   }
