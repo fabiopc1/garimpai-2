@@ -223,8 +223,8 @@ function render() {
   }
 }
 function setCat(c){favoritesOnly=false;currentCat=c;$$('[data-cat]').forEach(b=>b.classList.toggle('active',b.dataset.cat===c));$$('[data-filter]').forEach(b=>b.classList.toggle('active',b.dataset.filter===c));render();$('#ofertas').scrollIntoView({behavior:'smooth'})}
-$('[data-cat]').forEach(b=>b.addEventListener('click',()=>setCat(b.dataset.cat)));
-$('[data-nav-cat]').forEach(a=>a.addEventListener('click',e=>{
+$$('[data-cat]').forEach(b=>b.addEventListener('click',()=>setCat(b.dataset.cat)));
+$$('[data-nav-cat]').forEach(a=>a.addEventListener('click',e=>{
   e.preventDefault();
   setCat(a.dataset.navCat);
 }));
@@ -234,8 +234,8 @@ function resetAll() {
   currentCat = 'Todos';
   $('#search').value = '';
   $('#sortProducts').value = 'destaques';
-  $('[data-cat]').forEach(b=>b.classList.remove('active'));
-  $('[data-filter]').forEach(b=>b.classList.toggle('active',b.dataset.filter==='Todos'));
+  $$('[data-cat]').forEach(b=>b.classList.remove('active'));
+  $$('[data-filter]').forEach(b=>b.classList.toggle('active',b.dataset.filter==='Todos'));
   render();
 }
 $('#resetFilters').addEventListener('click',resetAll);
