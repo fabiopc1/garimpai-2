@@ -87,7 +87,7 @@ export default async function handler() {
       data: hoje, periodoDias: 7,
       totalCliques7Dias: total,
       cliquesHoje: hojeTotal,
-      comprasIniciadas7Dias: compras,
+      cliquesNoBotaoComprar7Dias: compras,
       consultasPreco7Dias: consultas,
       origemClique: { cartao, detalhes },
       produtosComCliques: porProduto.size,
