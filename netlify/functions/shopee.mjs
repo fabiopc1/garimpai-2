@@ -8,7 +8,158 @@ const ENDPOINT =
 
 const LIMITE_DESCOBERTA = 50;
 const LIMITE_CONSULTA_INDIVIDUAL = 20;
-const PAGINAS_GERAIS = 5;
+const MAX_CONSULTAS = 6;
+const MAX_PAGINA = 100;
+const HORAS = 60 * 60 * 1000;
+
+// IDs da árvore oficial do Seller Center BR fornecidos pelo responsável.
+// Prioridade 1: cinco consultas por rodada; prioridade 2: uma.
+// Mantém os nomes dos filtros existentes da vitrine.
+export const CATEGORIAS_SHOPEE = [
+  {"id":101197,"nome":"Materiais de construção","grupo":"Materiais de Construção","prioridade":1},
+  {"id":101188,"nome":"Pias e torneiras","grupo":"Hidráulica e Banheiro","prioridade":1},
+  {"id":101189,"nome":"Telhados e pisos","grupo":"Pisos e Revestimentos","prioridade":1},
+  {"id":100719,"nome":"Iluminação","grupo":"Elétrica e Iluminação","prioridade":1},
+  {"id":101190,"nome":"Tintas e revestimentos","grupo":"Pintura","prioridade":1},
+  {"id":101800,"nome":"Brocas, chaves de fenda e acessórios","grupo":"Ferramentas","prioridade":1},
+  {"id":101220,"nome":"Armazenamento de alimentos","grupo":"Potes e cozinha","prioridade":1},
+  {"id":101182,"nome":"Sistemas de irrigação","grupo":"Jardim e Área Externa","prioridade":1},
+  {"id":101213,"nome":"Produtos de limpeza","grupo":"Limpeza","prioridade":1},
+  {"id":101200,"nome":"Varais e pregadores","grupo":"Lavanderia","prioridade":1},
+  {"id":101254,"nome":"Caixas e cestas de armazenamento","grupo":"Utilidades","prioridade":1},
+  {"id":101157,"nome":"Papéis de parede e adesivos","grupo":"Decoração","prioridade":1},
+  {"id":101799,"nome":"Pregos, parafusos e fechos","grupo":"Materiais de Construção","prioridade":1},
+  {"id":101137,"nome":"Chuveiros, chuveirinhos e bidês","grupo":"Hidráulica e Banheiro","prioridade":1},
+  {"id":101804,"nome":"Testadores elétricos e multímetros","grupo":"Elétrica e Iluminação","prioridade":1},
+  {"id":101808,"nome":"Lixas e lixadeiras","grupo":"Pintura","prioridade":1},
+  {"id":101794,"nome":"Caixas de ferramentas","grupo":"Ferramentas","prioridade":1},
+  {"id":101216,"nome":"Grelhas e acessórios","grupo":"Potes e cozinha","prioridade":1},
+  {"id":101183,"nome":"Ferramentas de jardinagem","grupo":"Jardim e Área Externa","prioridade":1},
+  {"id":101201,"nome":"Escovas de limpeza","grupo":"Limpeza","prioridade":1},
+  {"id":101812,"nome":"Fragrâncias de tecido","grupo":"Lavanderia","prioridade":1},
+  {"id":101249,"nome":"Cofres","grupo":"Utilidades","prioridade":1},
+  {"id":101155,"nome":"Cortinas e persianas","grupo":"Decoração","prioridade":1},
+  {"id":101167,"nome":"Batentes de porta","grupo":"Materiais de Construção","prioridade":1},
+  {"id":101192,"nome":"Bombas de água","grupo":"Hidráulica e Banheiro","prioridade":1},
+  {"id":101795,"nome":"Fitas métricas","grupo":"Ferramentas","prioridade":1},
+  {"id":101217,"nome":"Assadeiras","grupo":"Potes e cozinha","prioridade":1},
+  {"id":101176,"nome":"Plantas artificiais","grupo":"Jardim e Área Externa","prioridade":1},
+  {"id":101202,"nome":"Vassouras","grupo":"Limpeza","prioridade":1},
+  {"id":101813,"nome":"Amaciantes","grupo":"Lavanderia","prioridade":1},
+  {"id":101253,"nome":"Cabides","grupo":"Utilidades","prioridade":1},
+  {"id":101163,"nome":"Espelhos","grupo":"Decoração","prioridade":1},
+  {"id":101186,"nome":"Adesivos e fitas industriais","grupo":"Materiais de Construção","prioridade":1},
+  {"id":101131,"nome":"Vasos e assentos sanitários","grupo":"Hidráulica e Banheiro","prioridade":1},
+  {"id":101796,"nome":"Conjuntos de chaves","grupo":"Ferramentas","prioridade":1},
+  {"id":101218,"nome":"Frigideiras","grupo":"Potes e cozinha","prioridade":1},
+  {"id":101177,"nome":"Decorações de jardim","grupo":"Jardim e Área Externa","prioridade":1},
+  {"id":101203,"nome":"Espanadores","grupo":"Limpeza","prioridade":1},
+  {"id":101814,"nome":"Detergentes","grupo":"Lavanderia","prioridade":1},
+  {"id":101255,"nome":"Sapateiras","grupo":"Utilidades","prioridade":1},
+  {"id":101159,"nome":"Capachos","grupo":"Decoração","prioridade":1},
+  {"id":101194,"nome":"Escadas","grupo":"Materiais de Construção","prioridade":1},
+  {"id":101132,"nome":"Suportes para escovas","grupo":"Hidráulica e Banheiro","prioridade":1},
+  {"id":101797,"nome":"Martelos","grupo":"Ferramentas","prioridade":1},
+  {"id":101219,"nome":"Panelas","grupo":"Potes e cozinha","prioridade":1},
+  {"id":101178,"nome":"Solos e meios de cultivo","grupo":"Jardim e Área Externa","prioridade":1},
+  {"id":101204,"nome":"Esfregões","grupo":"Limpeza","prioridade":1},
+  {"id":101257,"nome":"Sacos e cestos de roupa","grupo":"Lavanderia","prioridade":1},
+  {"id":101256,"nome":"Ganchos","grupo":"Utilidades","prioridade":1},
+  {"id":101160,"nome":"Carpetes e tapetes","grupo":"Decoração","prioridade":1},
+  {"id":101196,"nome":"Cortinas, toldos e lonas","grupo":"Materiais de Construção","prioridade":1},
+  {"id":101133,"nome":"Distribuidores de sabonete","grupo":"Hidráulica e Banheiro","prioridade":1},
+  {"id":101798,"nome":"Alicates","grupo":"Ferramentas","prioridade":1},
+  {"id":101221,"nome":"Papel filme","grupo":"Potes e cozinha","prioridade":1},
+  {"id":101180,"nome":"Sementes e mudas","grupo":"Jardim e Área Externa","prioridade":1},
+  {"id":101205,"nome":"Bacias e baldes","grupo":"Limpeza","prioridade":1},
+  {"id":101258,"nome":"Organizadores de mesa","grupo":"Utilidades","prioridade":1},
+  {"id":101156,"nome":"Molduras e decoração de parede","grupo":"Decoração","prioridade":1},
+  {"id":101251,"nome":"Ferragens e fechaduras","grupo":"Materiais de Construção","prioridade":1},
+  {"id":101139,"nome":"Cortinas de chuveiro","grupo":"Hidráulica e Banheiro","prioridade":1},
+  {"id":101801,"nome":"Serras e esmerilhadeiras","grupo":"Ferramentas","prioridade":1},
+  {"id":101222,"nome":"Papel alumínio","grupo":"Potes e cozinha","prioridade":1},
+  {"id":101181,"nome":"Vasos e plantadores","grupo":"Jardim e Área Externa","prioridade":1},
+  {"id":101206,"nome":"Esponjas","grupo":"Limpeza","prioridade":1},
+  {"id":101259,"nome":"Organizadores de guarda-roupas","grupo":"Utilidades","prioridade":1},
+  {"id":101161,"nome":"Vasos e vasilhas","grupo":"Decoração","prioridade":1},
+  {"id":101140,"nome":"Bancos e cadeiras de banho","grupo":"Hidráulica e Banheiro","prioridade":1},
+  {"id":101802,"nome":"Lavadoras de alta pressão","grupo":"Ferramentas","prioridade":1},
+  {"id":101223,"nome":"Artigos para chá, café e bar","grupo":"Potes e cozinha","prioridade":1},
+  {"id":101185,"nome":"Cortadores de grama","grupo":"Jardim e Área Externa","prioridade":1},
+  {"id":101207,"nome":"Lixeiras","grupo":"Limpeza","prioridade":1},
+  {"id":101261,"nome":"Porta-papéis","grupo":"Utilidades","prioridade":1},
+  {"id":101162,"nome":"Velas e castiçais","grupo":"Decoração","prioridade":1},
+  {"id":101141,"nome":"Alças de segurança","grupo":"Hidráulica e Banheiro","prioridade":1},
+  {"id":101805,"nome":"Níveis e rodas de medição","grupo":"Ferramentas","prioridade":1},
+  {"id":101224,"nome":"Escorredores de louças","grupo":"Potes e cozinha","prioridade":1},
+  {"id":101208,"nome":"Sacos plásticos e de lixo","grupo":"Limpeza","prioridade":1},
+  {"id":101154,"nome":"Capas para móveis e eletrodomésticos","grupo":"Utilidades","prioridade":1},
+  {"id":101129,"nome":"Difusores e queimadores de óleo","grupo":"Decoração","prioridade":1},
+  {"id":101806,"nome":"Telêmetros","grupo":"Ferramentas","prioridade":1},
+  {"id":101225,"nome":"Aventais e luvas de forno","grupo":"Potes e cozinha","prioridade":1},
+  {"id":101209,"nome":"Panos de prato e limpeza","grupo":"Limpeza","prioridade":1},
+  {"id":101150,"nome":"Redes mosquiteiras","grupo":"Utilidades","prioridade":1},
+  {"id":101166,"nome":"Almofadas","grupo":"Decoração","prioridade":1},
+  {"id":101807,"nome":"Compressores de ar","grupo":"Ferramentas","prioridade":1},
+  {"id":101226,"nome":"Espátulas e pegadores","grupo":"Potes e cozinha","prioridade":1},
+  {"id":101211,"nome":"Toalhas de tecido e papel","grupo":"Limpeza","prioridade":1},
+  {"id":101127,"nome":"Purificadores e fragrâncias caseiras","grupo":"Utilidades","prioridade":1},
+  {"id":101174,"nome":"Prateleiras e racks","grupo":"Decoração","prioridade":1},
+  {"id":101809,"nome":"Ferramentas de soldagem","grupo":"Ferramentas","prioridade":1},
+  {"id":101227,"nome":"Tábuas de cortar","grupo":"Potes e cozinha","prioridade":1},
+  {"id":101212,"nome":"Papel higiênico","grupo":"Limpeza","prioridade":1},
+  {"id":101145,"nome":"Protetores de colchão","grupo":"Utilidades","prioridade":1},
+  {"id":101810,"nome":"Sopradores","grupo":"Ferramentas","prioridade":1},
+  {"id":101228,"nome":"Facas e tesouras de cozinha","grupo":"Potes e cozinha","prioridade":1},
+  {"id":101146,"nome":"Cobertores, edredons e colchas","grupo":"Utilidades","prioridade":1},
+  {"id":101193,"nome":"Bombas de ar","grupo":"Ferramentas","prioridade":1},
+  {"id":101229,"nome":"Batedores de claras","grupo":"Potes e cozinha","prioridade":1},
+  {"id":101147,"nome":"Travesseiros","grupo":"Utilidades","prioridade":1},
+  {"id":101195,"nome":"Carros de ferramentas","grupo":"Ferramentas","prioridade":1},
+  {"id":101230,"nome":"Abridores","grupo":"Potes e cozinha","prioridade":1},
+  {"id":101148,"nome":"Lençóis e fronhas","grupo":"Utilidades","prioridade":1},
+  {"id":101187,"nome":"Luvas, óculos e máscaras de proteção","grupo":"Ferramentas","prioridade":1},
+  {"id":101231,"nome":"Copos e colheres de medição","grupo":"Potes e cozinha","prioridade":1},
+  {"id":101790,"nome":"Toalhas de banho","grupo":"Utilidades","prioridade":1},
+  {"id":101232,"nome":"Peneiras e escorredores","grupo":"Potes e cozinha","prioridade":1},
+  {"id":101791,"nome":"Toalhas de rosto e mãos","grupo":"Utilidades","prioridade":1},
+  {"id":101233,"nome":"Raladores e descascadores","grupo":"Potes e cozinha","prioridade":1},
+  {"id":101234,"nome":"Balanças de cozinha","grupo":"Potes e cozinha","prioridade":1},
+  {"id":101235,"nome":"Seladoras","grupo":"Potes e cozinha","prioridade":1},
+  {"id":101238,"nome":"Jarras","grupo":"Potes e cozinha","prioridade":1},
+  {"id":101239,"nome":"Xícaras e canecas","grupo":"Potes e cozinha","prioridade":1},
+  {"id":101240,"nome":"Copos e taças","grupo":"Potes e cozinha","prioridade":1},
+  {"id":101241,"nome":"Garrafas de água","grupo":"Potes e cozinha","prioridade":1},
+  {"id":101242,"nome":"Tigelas","grupo":"Potes e cozinha","prioridade":1},
+  {"id":101243,"nome":"Pratos","grupo":"Potes e cozinha","prioridade":1},
+  {"id":101244,"nome":"Talheres","grupo":"Potes e cozinha","prioridade":1},
+  {"id":101245,"nome":"Canudos","grupo":"Potes e cozinha","prioridade":1},
+  {"id":101246,"nome":"Protetores para alimentos","grupo":"Potes e cozinha","prioridade":1},
+  {"id":101247,"nome":"Jogos americanos","grupo":"Potes e cozinha","prioridade":1},
+  {"id":101164,"nome":"Toalhas de mesa","grupo":"Potes e cozinha","prioridade":1},
+  {"id":101138,"nome":"Escovas e buchas de banho","grupo":"Hidráulica e Banheiro","prioridade":2},
+  {"id":101803,"nome":"Geradores de energia","grupo":"Elétrica e Iluminação","prioridade":2},
+  {"id":101179,"nome":"Fertilizantes e adubos","grupo":"Jardim e Área Externa","prioridade":2},
+  {"id":101144,"nome":"Esteiras de resfriamento","grupo":"Utilidades","prioridade":2},
+  {"id":101128,"nome":"Óleos essenciais","grupo":"Decoração","prioridade":2},
+  {"id":101168,"nome":"Camas, cabeceiras e colchões","grupo":"Utilidades","prioridade":2},
+  {"id":101153,"nome":"Flores","grupo":"Decoração","prioridade":2},
+  {"id":101169,"nome":"Escrivaninhas e mesas","grupo":"Utilidades","prioridade":2},
+  {"id":101158,"nome":"Relógios","grupo":"Decoração","prioridade":2},
+  {"id":101170,"nome":"Guarda-roupas","grupo":"Utilidades","prioridade":2},
+  {"id":101171,"nome":"Bancos, cadeiras e banquetas","grupo":"Utilidades","prioridade":2},
+  {"id":101172,"nome":"Sofás","grupo":"Utilidades","prioridade":2},
+  {"id":101173,"nome":"Armários e gabinetes","grupo":"Utilidades","prioridade":2},
+  {"id":101250,"nome":"Equipamentos anti-incêndio","grupo":"Utilidades","prioridade":2},
+  {"id":101260,"nome":"Organizadores de joias","grupo":"Utilidades","prioridade":2}
+];
+const MODOS = [
+  { nome: "categoria-vendidos", args: id => "productCatId: " + id + ", sortType: 2," },
+  { nome: "categoria-comissao", args: id => "productCatId: " + id + ", sortType: 5," },
+  { nome: "categoria-simples", args: id => "productCatId: " + id + "," },
+  { nome: "lista-3", args: id => "listType: 3, matchId: " + id + "," },
+  { nome: "lista-4", args: id => "listType: 4, matchId: " + id + "," }
+];
 
 // Regras provisórias, antes da integração com IA.
 const CATEGORIAS = [
@@ -93,7 +244,7 @@ function classificarProduto(nome) {
   )?.nome || null;
 }
 
-async function consultarShopee(argumentos, timeoutMs = 15000, limit = LIMITE_CONSULTA_INDIVIDUAL, incluirCategoria = false) {
+async function consultarShopee(argumentos, timeoutMs = 15000, limit = LIMITE_CONSULTA_INDIVIDUAL, incluirCategoria = false, comPaginacao = false) {
   const appId = process.env.SHOPEE_APP_ID?.trim();
   const secret = process.env.SHOPEE_APP_SECRET?.trim();
 
@@ -120,6 +271,7 @@ async function consultarShopee(argumentos, timeoutMs = 15000, limit = LIMITE_CON
         priceDiscountRate
         shopName
       }
+      ${comPaginacao ? "pageInfo { page limit hasNextPage }" : ""}
     }
   }`;
 
@@ -179,10 +331,10 @@ async function consultarShopee(argumentos, timeoutMs = 15000, limit = LIMITE_CON
     );
   }
 
-  return nodes;
+  return comPaginacao ? { nodes, pageInfo: result.data.productOfferV2.pageInfo } : nodes;
 }
 
-function filtrarProdutos(produtos) {
+function filtrarProdutos(produtos, oficial = null) {
   const aprovados = [];
   let foraDoNicho = 0;
   let foraDosCriterios = 0;
@@ -190,9 +342,18 @@ function filtrarProdutos(produtos) {
   const amostrasForaCriterios = [];
 
   for (const produto of produtos) {
-    const categoria = classificarProduto(
-      produto.productName
-    );
+    const texto = normalizarTexto(produto.productName);
+    // A taxonomia é a fonte primária. Título só veta itens claramente
+    // fora do nicho e especializa produtos de casa inteligente.
+    const fragranciaCasa = oficial && [101127, 101129, 101128, 101812].includes(oficial.id);
+    const textoExclusao = fragranciaCasa ? texto.replace(/\bperfume\b/g, "") : texto;
+    const fora = !texto || EXCLUIR.test(textoExclusao) ||
+      /\b(meia soquete|meias soquete|meia esportiva|meias esportivas|chinelos|chinelo|macaquinho|body tule|roupao|touca de banho|gamer|cosplay)\b/.test(texto) ||
+      (oficial?.id === 101128 && /\b(ingerir|suplemento|terapeutico|tratamento|capsulas)\b/.test(texto));
+    const inteligente = CATEGORIAS.find(c => c.nome === "Casa inteligente")?.regex.test(texto);
+    const categoria = fora ? null : oficial
+      ? (inteligente && [101251, 100719].includes(oficial.id) ? "Casa inteligente" : oficial.grupo)
+      : classificarProduto(produto.productName);
 
     if (!categoria) {
       foraDoNicho++;
@@ -258,286 +419,141 @@ export async function consultarOfertaPorId(shopId, itemId) {
   ) || null;
 }
 
+// Estado novo: não herda a suspensão global nem o mapa aprendido.
 export async function downloadShopee() {
-  const candidates = [];
-  const warnings = [];
-  let received = 0;
-  let successfulQueries = 0;
-  let rejectedByNiche = 0;
-  let rejectedByRules = 0;
-  let attemptedQueries = 0;
-  let categoryQueries = 0;
-  let generalQueries = 0;
-  let newIdsDiscovered = 0;
-  const anunciosVistos = new Set();
-  const amostrasForaNicho = [];
-  const amostrasForaCriterios = [];
-  const porCategoria = {};
-
-  function diagnostico(filtrados) {
-    rejectedByNiche += filtrados.foraDoNicho;
-    rejectedByRules += filtrados.foraDosCriterios;
-    for (const nome of filtrados.amostrasForaNicho) {
-      if (amostrasForaNicho.length < 6 && !amostrasForaNicho.includes(nome))
-        amostrasForaNicho.push(nome);
-    }
-    for (const nome of filtrados.amostrasForaCriterios) {
-      if (amostrasForaCriterios.length < 4 && !amostrasForaCriterios.includes(nome))
-        amostrasForaCriterios.push(nome);
-    }
-    for (const p of filtrados.aprovados) {
-      porCategoria[p.categoria] = (porCategoria[p.categoria] || 0) + 1;
-    }
-  }
-
-  // Nunca adivinhar IDs da Shopee. Cada um vem de productCatIds,
-  // presente na resposta real de um anuncio do nosso nicho.
   const store = getStore("garimpai-catalogo");
-  const chave = "shopee-categorias-observadas";
-  let dadosAnteriores = null;
+  const chave = "shopee-categorias-oficiais-v1";
+  let anterior;
   try {
-    dadosAnteriores = await store.get(chave, { type: "json" });
+    anterior = await store.get(chave, { type: "json" });
   } catch (erro) {
-    console.warn("Shopee indice de categorias indisponivel:", erro.message);
+    // Não reinicia silenciosamente a paginação se o armazenamento falhar.
+    throw new Error("Shopee estado de categorias indisponivel: " + erro.message);
   }
-  const mapa = new Map();
-  for (const registro of Array.isArray(dadosAnteriores?.categorias) ? dadosAnteriores.categorias : []) {
-    const id = Number(registro?.id);
-    const grupo = String(registro?.grupo || "");
-    if (!Number.isInteger(id) || id <= 0 || id > 2147483647 ||
-        !CATEGORIAS.some(c => c.nome === grupo)) continue;
-    mapa.set(grupo + "|" + id, {
-      id, grupo, observacoes: Math.max(1, Number(registro.observacoes) || 1),
-      ultimaObservacao: registro.ultimaObservacao || null
-    });
-  }
-  let bloqueioAte = Number(dadosAnteriores?.bloqueioAte || 0);
-  let alterouIndice = false;
-  const rodada = Math.floor(Date.now() / (6 * 60 * 60 * 1000));
+  const estado = anterior && typeof anterior === "object" ? anterior : {};
+  const registros = estado.registros && typeof estado.registros === "object" ? estado.registros : {};
+  const cursores = Array.isArray(estado.cursores) ? estado.cursores.slice(0, 2) : [0, 0];
+  const modoValido = n => Number.isInteger(n) && n >= 0 && n < MODOS.length;
+  let preferido = modoValido(estado.preferido) ? estado.preferido : null;
+  let sondagem = Number.isSafeInteger(estado.sondagem) && estado.sondagem >= 0 ? estado.sondagem : 0;
+  const usados = new Set();
+  const candidates = new Map();
+  const anuncios = new Set();
+  const warnings = [];
+  const porCategoria = {};
+  let received = 0, successfulQueries = 0, attemptedQueries = 0;
+  let rejectedByNiche = 0, rejectedByRules = 0;
+  const inicio = Date.now();
 
-  function aprender(idsProdutos) {
-    for (const produto of idsProdutos) {
-      const grupo = classificarProduto(produto?.productName);
-      if (!grupo || !Array.isArray(produto?.productCatIds)) continue;
-      const ids = produto.productCatIds
-        .map(Number)
-        .filter(n => Number.isInteger(n) && n > 0 && n <= 2147483647);
-      if (!ids.length) continue;
-      // A folha da taxonomia tende a ser mais especifica que a raiz.
-      const id = ids[ids.length - 1];
-      const chaveLocal = grupo + "|" + id;
-      const registro = mapa.get(chaveLocal);
-      if (registro) {
-        registro.observacoes++;
-        registro.ultimaObservacao = new Date().toISOString();
-      } else {
-        mapa.set(chaveLocal, {
-          id, grupo, observacoes: 1,
-          ultimaObservacao: new Date().toISOString()
-        });
-        newIdsDiscovered++;
-      }
-      alterouIndice = true;
+  function selecionar(prioridade) {
+    const lista = CATEGORIAS_SHOPEE.filter(c => c.prioridade === prioridade);
+    const idx = prioridade - 1;
+    const cursor = Number.isSafeInteger(cursores[idx]) && cursores[idx] >= 0 ? cursores[idx] % lista.length : 0;
+    for (let i = 0; i < lista.length; i++) {
+      const pos = (cursor + i) % lista.length;
+      const c = lista[pos];
+      if (usados.has(c.id) || Number(registros[c.id]?.bloqueioAte || 0) > Date.now()) continue;
+      cursores[idx] = (pos + 1) % lista.length;
+      return c;
     }
+    return null;
   }
 
-  function receber(produtos, nome) {
-    received += produtos.length;
-    const filtrados = filtrarProdutos(produtos);
-    candidates.push(...filtrados.aprovados);
-    diagnostico(filtrados);
-    aprender(produtos);
+  console.log("Shopee cadastro oficial: " + CATEGORIAS_SHOPEE.length + " IDs; modo preferido: " +
+    (preferido === null ? "em validacao" : MODOS[preferido].nome));
 
-    let distintos = 0;
-    for (const p of produtos) {
-      const id = String(p?.shopId || "") + "|" + String(p?.itemId || "");
-      if (!anunciosVistos.has(id)) distintos++;
-      anunciosVistos.add(id);
-    }
-    console.log(
-      "Shopee " + nome + ": " + produtos.length + " recebidos; " +
-      filtrados.aprovados.length + " elegiveis; " +
-      distintos + " distintos nesta rodada"
-    );
-    return filtrados.aprovados.length;
-  }
-
-  async function executar(nome, argumentos, porCategoria = false) {
+  for (let i = 0; i < MAX_CONSULTAS; i++) {
+    // Deixa margem para a publicação na função agendada.
+    if (Date.now() - inicio > 19_000) break;
+    const prioridade = i === MAX_CONSULTAS - 1 ? 2 : 1;
+    const c = selecionar(prioridade) || selecionar(prioridade === 1 ? 2 : 1);
+    if (!c) break;
+    usados.add(c.id);
+    const reg = registros[c.id] && typeof registros[c.id] === "object" ? registros[c.id] : {};
+    registros[c.id] = reg;
+    const pagina = Number.isInteger(reg.pagina) && reg.pagina >= 1 && reg.pagina <= MAX_PAGINA ? reg.pagina : 1;
+    // A combinação confirmada é reutilizada. Caso contrário, testa
+    // modos diferentes e não repete a combinação que acabou de falhar.
+    let modo = modoValido(reg.modo) ? reg.modo :
+      preferido !== null ? preferido : (sondagem++ % MODOS.length);
+    if (modo === reg.ultimoModoFalho) modo = (modo + 1) % MODOS.length;
     attemptedQueries++;
-    if (porCategoria) categoryQueries++;
-    else generalQueries++;
-
-    const itens = await consultarShopee(
-      argumentos, 15000, LIMITE_DESCOBERTA, true
-    );
-
-    // Nao aceitar como "busca filtrada" uma consulta que apenas
-    // devolva o catalogo geral ignorando productCatId.
-    if (porCategoria && itens.length) {
-      const idSolicitado = Number(argumentos.match(/productCatId:\s*(\d+)/)?.[1]);
-      const correspondentes = itens.filter(item =>
-        Array.isArray(item?.productCatIds) &&
-        item.productCatIds.some(id => Number(id) === idSolicitado)
-      ).length;
-      console.log(
-        "Shopee validacao do filtro " + idSolicitado + ": " +
-        correspondentes + "/" + itens.length + " na categoria solicitada"
-      );
-      if (correspondentes === 0) {
-        throw new Error("Filtro productCatId nao refletido nos resultados");
-      }
-    }
-
-    successfulQueries++;
-    return receber(itens, nome);
-  }
-
-  // Uma consulta geral para aprender e descobrir novos IDs.
-  // As demais sao dirigidas por categoria quando ha IDs conhecidos.
-  const inicioGeral = rodada % 3 + 1;
-  try {
-    await executar(
-      "amostra de categorias pagina " + inicioGeral,
-      "listType: 0, sortType: 2, page: " + inicioGeral + ","
-    );
-  } catch (error) {
-    console.error("Shopee amostra de categorias:", error.message);
-    warnings.push("Falha na amostra inicial Shopee");
-    // Protecao se productCatIds nao estiver disponivel na conta.
+    reg.ultimaConsulta = new Date().toISOString();
+    reg.consultas = (Number(reg.consultas) || 0) + 1;
+    console.log("Shopee categoria " + c.id + " " + c.nome + " | " + MODOS[modo].nome + " | pagina " + pagina);
     try {
-      attemptedQueries++;
-      generalQueries++;
-      const itens = await consultarShopee(
-        "listType: 0, sortType: 2, page: " + inicioGeral + ",",
-        15000, LIMITE_DESCOBERTA, false
-      );
+      const args = MODOS[modo].args(c.id) + " page: " + pagina + ",";
+      const {nodes, pageInfo} = await consultarShopee(args, 4000, LIMITE_DESCOBERTA, true, true);
+      received += nodes.length;
+      for (const item of nodes) anuncios.add(String(item.shopId) + "|" + String(item.itemId));
+      const correspondentes = nodes.filter(item => Array.isArray(item.productCatIds) &&
+        item.productCatIds.some(id => Number(id) === c.id));
+      console.log("Shopee validacao do filtro " + c.id + ": " + correspondentes.length + "/" + nodes.length);
+      // Página vazia não comprova filtro. Só pode encerrar uma sequência
+      // cujo modo para este ID já foi validado com produtos reais.
+      if (!nodes.length && reg.modo !== modo) {
+        throw new Error("Resposta vazia: filtro ainda nao validado");
+      }
+      if (nodes.length && correspondentes.length / nodes.length < 0.8) {
+        rejectedByNiche += nodes.length;
+        throw new Error("Filtro nao refletido em pelo menos 80% dos resultados");
+      }
       successfulQueries++;
-      received += itens.length;
-      const filtrados = filtrarProdutos(itens);
-      candidates.push(...filtrados.aprovados);
-      diagnostico(filtrados);
-      console.log("Shopee amostra sem taxonomia: " +
-        itens.length + " recebidos, " + filtrados.aprovados.length + " elegiveis");
-      // Sem taxonomia, nao insistir com consultas categorizadas.
-      bloqueioAte = Date.now() + 24 * 60 * 60 * 1000;
-      alterouIndice = true;
-    } catch (fallbackError) {
-      console.error("Shopee amostra alternativa:", fallbackError.message);
-      warnings.push("Falha na amostra alternativa Shopee");
-    }
-  }
-
-  // Alterna grupos e categorias para nao ficar preso na mesma lista.
-  // Evita consultas por IDs que estao apresentando erros de API.
-  const usadas = new Set();
-  const consultasRestantes = Math.max(0, 6 - attemptedQueries);
-  let desabilitarFiltro = Date.now() < bloqueioAte;
-
-  for (let i = 0; i < consultasRestantes; i++) {
-    const validas = [...mapa.values()]
-      .filter(v => v.observacoes > 0)
-      .sort((a, b) =>
-        a.grupo.localeCompare(b.grupo) ||
-        b.observacoes - a.observacoes ||
-        a.id - b.id
-      );
-    const grupos = [...new Set(validas.map(x => x.grupo))];
-    const grupo = grupos.length
-      ? grupos[(rodada + i) % grupos.length]
-      : null;
-    const doGrupo = validas.filter(x => x.grupo === grupo);
-    const escolhido = doGrupo.length
-      ? doGrupo[(Math.floor(rodada / 3) + i) % doGrupo.length]
-      : null;
-
-    // Uma pagina 1-3 por ID; evita pedir exatamente a mesma consulta
-    // duas vezes na mesma rodada quando ha poucas categorias.
-    const pagina = (Math.floor(i / Math.max(1, grupos.length)) % 3) + 1;
-    const chaveConsulta = escolhido ? escolhido.id + "|" + pagina : "";
-    const usarCategoria = Boolean(
-      !desabilitarFiltro && escolhido && !usadas.has(chaveConsulta)
-    );
-
-    if (usarCategoria) {
-      usadas.add(chaveConsulta);
-      try {
-        const count = await executar(
-          "filtro " + escolhido.grupo + " ID " + escolhido.id +
-            " pagina " + pagina,
-          "productCatId: " + escolhido.id +
-            ", listType: 0, sortType: 2, page: " + pagina + ",",
-          true
-        );
-        if (!count) console.log("Shopee filtro sem aprovados:", escolhido.grupo);
-        continue;
-      } catch (error) {
-        console.error(
-          "Shopee filtro " + escolhido.grupo + " ID " + escolhido.id + ":",
-          error.message
-        );
-        warnings.push("Falha na consulta de categoria " + escolhido.grupo);
-        // 10000 e transitorio; suspende as consultas direcionadas
-        // por 24h em vez de gastar varias chamadas com o mesmo erro.
-        bloqueioAte = Date.now() + 24 * 60 * 60 * 1000;
-        desabilitarFiltro = true;
-        alterouIndice = true;
-        continue;
+      rejectedByNiche += nodes.length - correspondentes.length;
+      const filtrados = filtrarProdutos(correspondentes, c);
+      rejectedByNiche += filtrados.foraDoNicho;
+      rejectedByRules += filtrados.foraDosCriterios;
+      for (const p of filtrados.aprovados) {
+        candidates.set(p.id, p);
+        porCategoria[p.categoria] = (porCategoria[p.categoria] || 0) + 1;
       }
-    }
-
-    // Bootstrap apenas quando ainda nao ha IDs confiaveis,
-    // ou depois de a API rejeitar temporariamente os filtros.
-    const paginaGeral = (rodada % 4) * 5 + i + 1;
-    try {
-      await executar(
-        "descoberta inicial pagina " + paginaGeral,
-        "listType: 0, sortType: 2, page: " + paginaGeral + ","
-      );
+      if (correspondentes.length) {
+        reg.modo = modo;
+        preferido = modo;
+      }
+      reg.ultimoModoFalho = null;
+      reg.errosSeguidos = 0;
+      reg.recebidos = (Number(reg.recebidos) || 0) + nodes.length;
+      reg.elegiveis = (Number(reg.elegiveis) || 0) + filtrados.aprovados.length;
+      reg.ultimoErro = null;
+      const temMais = typeof pageInfo?.hasNextPage === "boolean" ? pageInfo.hasNextPage : nodes.length >= LIMITE_DESCOBERTA;
+      const fim = !temMais || !nodes.length || pagina >= MAX_PAGINA;
+      reg.pagina = fim ? 1 : pagina + 1;
+      reg.bloqueioAte = fim ? Date.now() + 24 * HORAS : 0;
+      console.log("Shopee categoria OK " + c.id + ": " + filtrados.aprovados.length +
+        " elegiveis; proxima pagina " + reg.pagina + (fim ? " (fim; revisita em 24h)" : ""));
     } catch (error) {
-      warnings.push("Falha na descoberta Shopee pagina " + paginaGeral);
-      console.error("Shopee descoberta inicial:", error.message);
+      reg.errosSeguidos = (Number(reg.errosSeguidos) || 0) + 1;
+      reg.ultimoModoFalho = modo;
+      reg.modo = null;
+      reg.pagina = pagina;
+      reg.ultimoErro = String(error.message).slice(0, 180);
+      reg.bloqueioAte = Date.now() + Math.min(24, 2 ** Math.min(reg.errosSeguidos - 1, 5)) * HORAS;
+      warnings.push("Shopee categoria " + c.id + ": " + reg.ultimoErro);
+      console.error("Shopee categoria ERRO " + c.id + " " + MODOS[modo].nome + ": " + reg.ultimoErro +
+        "; demais categorias continuam");
     }
   }
 
-  if (alterouIndice) {
-    try {
-      await store.setJSON(chave, {
-        categorias: [...mapa.values()].slice(0, 200),
-        bloqueioAte, atualizadoEm: new Date().toISOString()
-      });
-    } catch (error) {
-      console.warn("Nao foi possivel salvar categorias Shopee:", error.message);
-    }
+  try {
+    await store.setJSON(chave, { registros, cursores, preferido, sondagem, atualizadoEm: new Date().toISOString() });
+  } catch (error) {
+    warnings.push("Falha ao salvar paginacao Shopee");
+    console.warn("Shopee estado nao salvo:", error.message);
   }
-
-  if (successfulQueries === 0) {
-    throw new Error("Todas as consultas Shopee falharam");
-  }
-
-  const unique = [...new Map(
-    candidates.map(p => [p.id, p])
-  ).values()];
-
+  const unique = [...candidates.values()];
   console.log("Shopee categorias mapeadas:", JSON.stringify({
-    grupos: [...new Set([...mapa.values()].map(x => x.grupo))],
-    idsAprendidosNestaRodada: newIdsDiscovered,
-    totalIdsMapeados: mapa.size,
-    consultasPorCategoria: categoryQueries,
-    consultasGerais: generalQueries,
-    filtroSuspensoAte: bloqueioAte > Date.now()
-      ? new Date(bloqueioAte).toISOString() : null
+    totalIdsMapeados: CATEGORIAS_SHOPEE.length,
+    altaPrioridade: CATEGORIAS_SHOPEE.filter(c => c.prioridade === 1).length,
+    secundaria: CATEGORIAS_SHOPEE.filter(c => c.prioridade === 2).length,
+    consultasPorCategoria: attemptedQueries, consultasGerais: 0,
+    categoriasValidadas: Object.values(registros).filter(r => modoValido(r.modo)).length,
+    modoPreferido: preferido === null ? null : MODOS[preferido].nome
   }));
-  console.log(
-    "Shopee final: " + received + " recebidos; " +
-    rejectedByNiche + " fora do nicho; " +
-    rejectedByRules + " fora dos criterios de qualidade; " +
-    unique.length + " elegiveis unicos; " +
-    successfulQueries + "/" + attemptedQueries + " consultas OK"
-  );
-  console.log("Shopee diagnostico:", JSON.stringify({
-    porCategoria, anunciosDistintosNaColeta: anunciosVistos.size,
-    amostrasForaNicho, amostrasForaCriterios
-  }));
-
+  console.log("Shopee final: " + received + " recebidos; " + rejectedByNiche + " fora do nicho; " +
+    rejectedByRules + " fora dos criterios de qualidade; " + unique.length + " elegiveis unicos; " +
+    successfulQueries + "/" + attemptedQueries + " consultas OK");
+  console.log("Shopee diagnostico:", JSON.stringify({ porCategoria, anunciosDistintosNaColeta: anuncios.size }));
+  if (!successfulQueries) warnings.push("Nenhuma consulta direcionada validada nesta rodada");
   return { received, candidates: unique, warnings };
 }
