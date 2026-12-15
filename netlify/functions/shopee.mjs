@@ -240,14 +240,19 @@ export async function downloadShopee() {
         `keyword: ${JSON.stringify(keyword)}, ` +
         `page: 1,`
     },
+    // Alterna janelas de 5 paginas a cada 6 horas.
+    // O numero de consultas da Shopee permanece 6.
     ...Array.from(
       { length: PAGINAS_GERAIS },
-      (_, i) => ({
-        nome: `geral pagina ${i + 1}`,
-        argumentos:
-          `listType: 0, sortType: 1, ` +
-          `page: ${i + 1},`
-      })
+      (_, i) => {
+        const pagina = (rodada % 2) * PAGINAS_GERAIS + i + 1;
+        return {
+          nome: `geral pagina ${pagina}`,
+          argumentos:
+            `listType: 0, sortType: 1, ` +
+            `page: ${pagina},`
+        };
+      }
     )
   ];
 
