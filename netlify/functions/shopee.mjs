@@ -182,6 +182,9 @@ async function consultarShopee(argumentos, timeoutMs = 15000) {
 function filtrarProdutos(produtos) {
   const aprovados = [];
   let foraDoNicho = 0;
+  let foraDosCriterios = 0;
+  const amostrasForaNicho = [];
+  const amostrasForaCriterios = [];
 
   for (const produto of produtos) {
     const categoria = classificarProduto(
@@ -190,6 +193,11 @@ function filtrarProdutos(produtos) {
 
     if (!categoria) {
       foraDoNicho++;
+      if (amostrasForaNicho.length < 3) {
+        amostrasForaNicho.push(
+          String(produto.productName || "").replace(/[\r\n]+/g, " ").slice(0, 85)
+        );
+      }
       continue;
     }
 
@@ -200,13 +208,24 @@ function filtrarProdutos(produtos) {
         `${produto.itemId}`
     }, "Shopee");
 
-    if (!item) continue;
+    if (!item) {
+      foraDosCriterios++;
+      if (amostrasForaCriterios.length < 3) {
+        amostrasForaCriterios.push(
+          String(produto.productName || "").replace(/[\r\n]+/g, " ").slice(0, 85)
+        );
+      }
+      continue;
+    }
 
     item.categoria = categoria;
     aprovados.push(item);
   }
 
-  return { aprovados, foraDoNicho };
+  return {
+    aprovados, foraDoNicho, foraDosCriterios,
+    amostrasForaNicho, amostrasForaCriterios
+  };
 }
 
 
@@ -242,6 +261,30 @@ export async function downloadShopee() {
   let received = 0;
   let successfulQueries = 0;
   let rejectedByNiche = 0;
+  let rejectedByRules = 0;
+  let attemptedQueries = 0;
+  const amostrasForaNicho = [];
+  const amostrasForaCriterios = [];
+  const porCategoria = {};
+
+  function diagnostico(filtrados) {
+    rejectedByNiche += filtrados.foraDoNicho;
+    rejectedByRules += filtrados.foraDosCriterios;
+    for (const nome of filtrados.amostrasForaNicho) {
+      if (amostrasForaNicho.length < 6 && !amostrasForaNicho.includes(nome)) {
+        amostrasForaNicho.push(nome);
+      }
+    }
+    for (const nome of filtrados.amostrasForaCriterios) {
+      if (amostrasForaCriterios.length < 4 && !amostrasForaCriterios.includes(nome)) {
+        amostrasForaCriterios.push(nome);
+      }
+    }
+    for (const produto of filtrados.aprovados) {
+      const categoria = produto.categoria || "Outros";
+      porCategoria[categoria] = (porCategoria[categoria] || 0) + 1;
+    }
+  }
 
   const keywords = [
     "organizador cozinha",
@@ -266,12 +309,12 @@ export async function downloadShopee() {
         `keyword: ${JSON.stringify(keyword)}, ` +
         `page: 1,`
     },
-    // Alterna janelas de 5 paginas a cada 6 horas.
-    // O numero de consultas da Shopee permanece 6.
+    // Rodizio entre paginas 1-20 em quatro rodadas de 6 horas.
+    // Evita reler sempre as mesmas paginas, sem aumentar consultas.
     ...Array.from(
       { length: PAGINAS_GERAIS },
       (_, i) => {
-        const pagina = (rodada % 2) * PAGINAS_GERAIS + i + 1;
+        const pagina = (rodada % 4) * PAGINAS_GERAIS + i + 1;
         return {
           nome: `geral pagina ${pagina}`,
           argumentos:
@@ -284,6 +327,7 @@ export async function downloadShopee() {
 
   for (const consulta of consultas) {
     try {
+      attemptedQueries++;
       const produtos = await consultarShopee(
         consulta.argumentos
       );
@@ -299,8 +343,7 @@ export async function downloadShopee() {
         ...filtrados.aprovados
       );
 
-      rejectedByNiche +=
-        filtrados.foraDoNicho;
+      diagnostico(filtrados);
 
       console.log(
         `Shopee ${consulta.nome}: ` +
@@ -325,6 +368,7 @@ export async function downloadShopee() {
       // de 6 para 7 requisicoes apenas quando a busca falha.
       if (consulta.nome.startsWith("busca ")) {
         try {
+          attemptedQueries++;
           const alternativos = await consultarShopee(
             "listType: 0, sortType: 2, page: 1,"
           );
@@ -334,7 +378,7 @@ export async function downloadShopee() {
 
           const filtrados = filtrarProdutos(alternativos);
           candidates.push(...filtrados.aprovados);
-          rejectedByNiche += filtrados.foraDoNicho;
+          diagnostico(filtrados);
 
           console.log(
             "Shopee alternativa populares: " +
@@ -372,9 +416,16 @@ export async function downloadShopee() {
   console.log(
     `Shopee final: ${received} recebidos; ` +
     `${rejectedByNiche} fora do nicho; ` +
-    `${unique.length} elegiveis; ` +
-    `${successfulQueries}/${consultas.length} consultas OK`
+    `${rejectedByRules} fora dos criterios de qualidade; ` +
+    `${unique.length} elegiveis unicos; ` +
+    `${successfulQueries}/${attemptedQueries} consultas OK`
   );
+
+  console.log("Shopee diagnostico:", JSON.stringify({
+    porCategoria,
+    amostrasForaNicho,
+    amostrasForaCriterios
+  }));
 
   return {
     received,
