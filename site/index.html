@@ -261,7 +261,7 @@ function openQuickView(p) {
     details.append(el('div','price-to-check','Preço a consultar na loja'));
   }
   if (href) {
-    const buy = el('a','quickview-buy',p.origem === 'Shopee' ? 'Comprar na Shopee ↗' : 'Comprar na loja parceira ↗');
+    const buy = el('a','quickview-buy',p.precoAConsultar ? 'Consultar preço' : 'Comprar');
     buy.href = href;
     buy.target = '_blank';
     buy.rel = 'sponsored nofollow noopener noreferrer';
@@ -402,7 +402,7 @@ function render() {
     }
     const href=safeUrl(p.link);
     if(href) {
-      const a=el('a','product-action',p.precoAConsultar ? 'Consultar preço na loja ↗' : (p.origem === 'Shopee' ? 'Comprar na Shopee ↗' : 'Comprar na loja parceira ↗'));
+      const a=el('a','product-action',p.precoAConsultar ? 'Consultar preço na loja ↗' : 'Comprar');
       a.href=href;
       a.rel='sponsored nofollow noopener noreferrer';
       a.target='_blank';
