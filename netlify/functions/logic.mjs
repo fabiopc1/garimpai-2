@@ -187,12 +187,13 @@ export function pick(raw, source = "planilha") {
     Math.min(discount, 100)
   );
 
+  // A comissao continua necessaria para monetizacao,
+  // mas nao altera a ordem das recomendacoes.
   const score = Math.round(
     Math.min(
       100,
-      (rating / 5) * 35 +
-      Math.min(count / 500, 1) * 20 +
-      Math.min(commission / 12, 1) * 20 +
+      (rating / 5) * 45 +
+      Math.min(count / 500, 1) * 30 +
       Math.min(safeDiscount / 35, 1) * 10 +
       (image ? 15 : 0)
     )
