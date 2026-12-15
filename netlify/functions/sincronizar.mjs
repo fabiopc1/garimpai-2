@@ -10,6 +10,7 @@ import { downloadShopee } from "./shopee.mjs";
 
 const MAX_PRODUTOS = 100;
 const MAX_IDADE_MS = 36 * 60 * 60 * 1000;
+const MAX_IDADE_PRECO_MS = 24 * 60 * 60 * 1000;
 
 function lista(valor) {
   return Array.isArray(valor) ? valor : [];
@@ -64,6 +65,34 @@ function normalizarCandidatos(candidatos) {
         Number(b.score || 0) -
         Number(a.score || 0)
     )
+    .slice(0, MAX_PRODUTOS);
+}
+
+function mesclarRecentes(catalogoAnterior, coletadosAgora, agora) {
+  const porId = new Map();
+
+  // Preserva temporariamente produtos conhecidos, sem alterar o
+  // horario original em que seus precos foram observados.
+  for (const produto of lista(catalogoAnterior?.products)) {
+    const observadoEm = Date.parse(produto?.atualizado || "");
+    if (
+      !produto?.id || !produto?.origem ||
+      !Number.isFinite(observadoEm) ||
+      observadoEm > agora + 60_000 ||
+      agora - observadoEm > MAX_IDADE_PRECO_MS
+    ) continue;
+
+    porId.set(chaveProduto(produto), produto);
+  }
+
+  // A observacao atual sempre prevalece sobre uma anterior,
+  // mesmo que sua pontuacao tenha diminuido.
+  for (const produto of coletadosAgora) {
+    porId.set(chaveProduto(produto), produto);
+  }
+
+  return [...porId.values()]
+    .sort((a, b) => Number(b.score || 0) - Number(a.score || 0))
     .slice(0, MAX_PRODUTOS);
 }
 
@@ -235,19 +264,19 @@ export default async () => {
       }
     }
 
-    const ranked = normalizarCandidatos(
+    const novos = normalizarCandidatos(
       candidatos
     );
 
     console.log(
       `Achalume: ${recebidos} recebidos; ` +
-      `${ranked.length} elegiveis; ` +
+      `${novos.length} elegiveis na coleta; ` +
       `coletaParcial=${coletaParcial}`
     );
 
     // Nenhum resultado nao apaga
     // automaticamente os produtos existentes.
-    if (!ranked.length) {
+    if (!novos.length) {
       console.warn(
         "Nenhum produto elegivel. " +
         "Catalogo anterior preservado."
@@ -260,27 +289,8 @@ export default async () => {
       );
     }
 
-    // Protecao contra perda de produtos:
-    // se houve falhas nas fontes e a nova
-    // lista ficou menor, nao substitui
-    // a lista anterior.
-    if (
-      anteriorValido &&
-      coletaParcial &&
-      ranked.length < anteriores
-    ) {
-      console.warn(
-        "PUBLICACAO CANCELADA: " +
-        `coleta parcial com ${ranked.length} ` +
-        `produtos contra ${anteriores} anteriores.`
-      );
-
-      return new Response(
-        "Coleta parcial: " +
-        "catalogo anterior preservado",
-        { status: 200 }
-      );
-    }
+    // A preservacao sera feita produto por produto depois de
+    // reler o catalogo atual, sem depender apenas da contagem.
 
     // Releitura de seguranca:
     // evita sobrescrever uma publicacao
@@ -311,32 +321,6 @@ export default async () => {
       );
     }
 
-    // Se outra execucao publicou um
-    // catalogo maior durante nossa coleta,
-    // nao permitir uma reducao parcial.
-    const recenteValido = idadeValida(
-      maisRecente,
-      Date.now()
-    );
-
-    if (
-      recenteValido &&
-      coletaParcial &&
-      ranked.length < quantidade(
-        maisRecente
-      )
-    ) {
-      console.warn(
-        "Publicacao parcial cancelada " +
-        "apos releitura do catalogo."
-      );
-
-      return new Response(
-        "Catalogo mais completo preservado",
-        { status: 200 }
-      );
-    }
-
     // Atualiza historico apenas quando
     // a nova coleta sera publicada.
     const history =
@@ -345,11 +329,26 @@ export default async () => {
         { type: "json" }
       )) || {};
 
+    // Somente produtos encontrados AGORA entram no historico.
+    // Produtos retidos nao ganham falsas observacoes de preco.
     const updatedHistory = updateHistory(
       history,
-      ranked,
+      novos,
       new Date()
     );
+
+    const base = idadeValida(maisRecente, Date.now())
+      ? maisRecente
+      : null;
+
+    const ranked = mesclarRecentes(
+      base, novos, Date.now()
+    );
+
+    const idsNovos = new Set(novos.map(chaveProduto));
+    const retidos = ranked.filter(
+      produto => !idsNovos.has(chaveProduto(produto))
+    ).length;
 
     await store.setJSON(
       "historico",
@@ -364,12 +363,14 @@ export default async () => {
       updatedAt: new Date().toISOString(),
       sources,
       warnings,
+      retidos,
+      coletaParcial,
       configured: true
     });
 
     console.log(
       `ACHALUME PUBLICADO: ` +
-      `${ranked.length} produtos; ` +
+      `${ranked.length} produtos (${retidos} retidos); ` +
       `${recebidos} recebidos`
     );
 
