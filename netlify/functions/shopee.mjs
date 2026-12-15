@@ -318,6 +318,39 @@ export async function downloadShopee() {
         `Falha na consulta Shopee: ` +
         consulta.nome
       );
+
+      // As buscas com keyword ja apresentaram erros 10000.
+      // Em vez de perder a rodada, tenta mais uma consulta
+      // geral por produtos populares. O total maximo sobe
+      // de 6 para 7 requisicoes apenas quando a busca falha.
+      if (consulta.nome.startsWith("busca ")) {
+        try {
+          const alternativos = await consultarShopee(
+            "listType: 0, sortType: 2, page: 1,"
+          );
+
+          successfulQueries++;
+          received += alternativos.length;
+
+          const filtrados = filtrarProdutos(alternativos);
+          candidates.push(...filtrados.aprovados);
+          rejectedByNiche += filtrados.foraDoNicho;
+
+          console.log(
+            "Shopee alternativa populares: " +
+            `${alternativos.length} recebidos, ` +
+            `${filtrados.aprovados.length} elegiveis`
+          );
+        } catch (alternativoErro) {
+          console.error(
+            "Shopee alternativa populares:",
+            alternativoErro.message
+          );
+          warnings.push(
+            "Falha na consulta Shopee: alternativa populares"
+          );
+        }
+      }
     }
   }
 
