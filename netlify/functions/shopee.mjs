@@ -10,6 +10,27 @@ const PAGINAS_GERAIS = 5;
 
 // Regras provisórias, antes da integração com IA.
 const CATEGORIAS = [
+  // Categorias adicionais para cobrir os filtros da vitrine.
+  {
+    nome: "Pisos e Revestimentos",
+    regex: /\b(porcelanato|piso vinilico|piso laminado|piso ceramico|piso antiderrapante|revestimento ceramico|revestimento de parede|revestimentos|rodape|pastilha de vidro|ceramica para piso)\b/
+  },
+  {
+    nome: "Hidráulica e Banheiro",
+    regex: /\b(torneira|chuveiro|sifao|ralo|registro hidraulico|valvula de descarga|caixa acoplada|tubo pvc|cano pvc|conexao hidraulica|ducha higienica|assento sanitario|porta papel higienico)\b/
+  },
+  {
+    nome: "Elétrica e Iluminação",
+    regex: /\b(disjuntor|fita isolante|cabo eletrico|fio eletrico|extensao eletrica|tomada de parede|interruptor simples|lampada led|refletor led|spot led|plafon|luminaria de teto|soquete e27)\b/
+  },
+  {
+    nome: "Materiais de Construção",
+    regex: /\b(parafuso|parafusos|bucha|buchas|argamassa|rejunte|cimento|telha|telhas|bloco de concreto|tijolo|tijolos|perfil metalico|chumbador|ancora quimica)\b/
+  },
+  {
+    nome: "Jardim e Área Externa",
+    regex: /\b(jardim|jardinagem|mangueira de jardim|regador|tesoura de poda|vaso para plantas|vaso de planta|substrato para plantas|grama sintetica|pulverizador de jardim)\b/
+  },
   {
     nome: "Ferramentas",
     regex: /\b(furadeira|parafusadeira|broca|brocas|alicate|martelo|lixadeira|esmerilhadeira|chave de fenda|chave philips|chave catraca|soquete|serra circular|trena|nivel laser|ferramentas|jogo de chaves)\b/
