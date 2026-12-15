@@ -370,6 +370,24 @@ export async function downloadShopee() {
     const itens = await consultarShopee(
       argumentos, 15000, LIMITE_DESCOBERTA, true
     );
+
+    // Nao aceitar como "busca filtrada" uma consulta que apenas
+    // devolva o catalogo geral ignorando productCatId.
+    if (porCategoria && itens.length) {
+      const idSolicitado = Number(argumentos.match(/productCatId:\s*(\d+)/)?.[1]);
+      const correspondentes = itens.filter(item =>
+        Array.isArray(item?.productCatIds) &&
+        item.productCatIds.some(id => Number(id) === idSolicitado)
+      ).length;
+      console.log(
+        "Shopee validacao do filtro " + idSolicitado + ": " +
+        correspondentes + "/" + itens.length + " na categoria solicitada"
+      );
+      if (correspondentes === 0) {
+        throw new Error("Filtro productCatId nao refletido nos resultados");
+      }
+    }
+
     successfulQueries++;
     return receber(itens, nome);
   }
@@ -434,7 +452,7 @@ export async function downloadShopee() {
 
     // Uma pagina 1-3 por ID; evita pedir exatamente a mesma consulta
     // duas vezes na mesma rodada quando ha poucas categorias.
-    const pagina = (i % 3) + 1;
+    const pagina = (Math.floor(i / Math.max(1, grupos.length)) % 3) + 1;
     const chaveConsulta = escolhido ? escolhido.id + "|" + pagina : "";
     const usarCategoria = Boolean(
       !desabilitarFiltro && escolhido && !usadas.has(chaveConsulta)
