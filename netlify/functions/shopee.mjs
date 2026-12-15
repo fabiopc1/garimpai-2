@@ -1,3 +1,4 @@
+import { getStore } from "@netlify/blobs";
 
 import { createHash } from "node:crypto";
 import { pick } from "./logic.mjs";
@@ -92,7 +93,7 @@ function classificarProduto(nome) {
   )?.nome || null;
 }
 
-async function consultarShopee(argumentos, timeoutMs = 15000, limit = LIMITE_CONSULTA_INDIVIDUAL) {
+async function consultarShopee(argumentos, timeoutMs = 15000, limit = LIMITE_CONSULTA_INDIVIDUAL, incluirCategoria = false) {
   const appId = process.env.SHOPEE_APP_ID?.trim();
   const secret = process.env.SHOPEE_APP_SECRET?.trim();
 
@@ -108,6 +109,7 @@ async function consultarShopee(argumentos, timeoutMs = 15000, limit = LIMITE_CON
       nodes {
         itemId
         shopId
+        ${incluirCategoria ? "productCatIds" : ""}
         productName
         imageUrl
         offerLink
@@ -259,12 +261,14 @@ export async function consultarOfertaPorId(shopId, itemId) {
 export async function downloadShopee() {
   const candidates = [];
   const warnings = [];
-
   let received = 0;
   let successfulQueries = 0;
   let rejectedByNiche = 0;
   let rejectedByRules = 0;
   let attemptedQueries = 0;
+  let categoryQueries = 0;
+  let generalQueries = 0;
+  let newIdsDiscovered = 0;
   const anunciosVistos = new Set();
   const amostrasForaNicho = [];
   const amostrasForaCriterios = [];
@@ -274,174 +278,248 @@ export async function downloadShopee() {
     rejectedByNiche += filtrados.foraDoNicho;
     rejectedByRules += filtrados.foraDosCriterios;
     for (const nome of filtrados.amostrasForaNicho) {
-      if (amostrasForaNicho.length < 6 && !amostrasForaNicho.includes(nome)) {
+      if (amostrasForaNicho.length < 6 && !amostrasForaNicho.includes(nome))
         amostrasForaNicho.push(nome);
-      }
     }
     for (const nome of filtrados.amostrasForaCriterios) {
-      if (amostrasForaCriterios.length < 4 && !amostrasForaCriterios.includes(nome)) {
+      if (amostrasForaCriterios.length < 4 && !amostrasForaCriterios.includes(nome))
         amostrasForaCriterios.push(nome);
-      }
     }
-    for (const produto of filtrados.aprovados) {
-      const categoria = produto.categoria || "Outros";
-      porCategoria[categoria] = (porCategoria[categoria] || 0) + 1;
+    for (const p of filtrados.aprovados) {
+      porCategoria[p.categoria] = (porCategoria[p.categoria] || 0) + 1;
     }
   }
 
-  // Alterna a janela da categoria a cada seis horas.
-  const rodada = Math.floor(
-    Date.now() / (6 * 60 * 60 * 1000)
-  );
+  // Nunca adivinhar IDs da Shopee. Cada um vem de productCatIds,
+  // presente na resposta real de um anuncio do nosso nicho.
+  const store = getStore("garimpai-catalogo");
+  const chave = "shopee-categorias-observadas";
+  let dadosAnteriores = null;
+  try {
+    dadosAnteriores = await store.get(chave, { type: "json" });
+  } catch (erro) {
+    console.warn("Shopee indice de categorias indisponivel:", erro.message);
+  }
+  const mapa = new Map();
+  for (const registro of Array.isArray(dadosAnteriores?.categorias) ? dadosAnteriores.categorias : []) {
+    const id = Number(registro?.id);
+    const grupo = String(registro?.grupo || "");
+    if (!Number.isInteger(id) || id <= 0 || id > 2147483647 ||
+        !CATEGORIAS.some(c => c.nome === grupo)) continue;
+    mapa.set(grupo + "|" + id, {
+      id, grupo, observacoes: Math.max(1, Number(registro.observacoes) || 1),
+      ultimaObservacao: registro.ultimaObservacao || null
+    });
+  }
+  let bloqueioAte = Number(dadosAnteriores?.bloqueioAte || 0);
+  let alterouIndice = false;
+  const rodada = Math.floor(Date.now() / (6 * 60 * 60 * 1000));
 
-  // A consulta por keyword e productCatId retornou erro 10000
-  // repetidamente nesta conta. Em vez de insistir, experimenta
-  // novas paginas da ordenacao por vendas (sortType 2), cuja
-  // primeira pagina ja respondeu corretamente.
-  const paginaVendas = (rodada % 5) + 2;
-
-  console.log(`Shopee configuracao: ${LIMITE_DESCOBERTA} itens por pagina na descoberta`);
-
-  const consultas = [
-    {
-      nome: `mais vendidos pagina ${paginaVendas}`,
-      argumentos: `listType: 0, sortType: 2, page: ${paginaVendas},`,
-      teste: true
-    },
-    // Com limite de 50 produtos, paginas muito altas podem ficar
-    // vazias. Rotaciona 1-5, 6-10 e 11-15 para maior cobertura.
-    ...Array.from(
-      { length: PAGINAS_GERAIS },
-      (_, i) => {
-        const pagina = (rodada % 3) * PAGINAS_GERAIS + i + 1;
-        return {
-          nome: `geral pagina ${pagina}`,
-          argumentos:
-            `listType: 0, sortType: 1, ` +
-            `page: ${pagina},`
-        };
+  function aprender(idsProdutos) {
+    for (const produto of idsProdutos) {
+      const grupo = classificarProduto(produto?.productName);
+      if (!grupo || !Array.isArray(produto?.productCatIds)) continue;
+      const ids = produto.productCatIds
+        .map(Number)
+        .filter(n => Number.isInteger(n) && n > 0 && n <= 2147483647);
+      if (!ids.length) continue;
+      // A folha da taxonomia tende a ser mais especifica que a raiz.
+      const id = ids[ids.length - 1];
+      const chaveLocal = grupo + "|" + id;
+      const registro = mapa.get(chaveLocal);
+      if (registro) {
+        registro.observacoes++;
+        registro.ultimaObservacao = new Date().toISOString();
+      } else {
+        mapa.set(chaveLocal, {
+          id, grupo, observacoes: 1,
+          ultimaObservacao: new Date().toISOString()
+        });
+        newIdsDiscovered++;
       }
-    )
-  ];
+      alterouIndice = true;
+    }
+  }
 
-  async function executarAlternativa() {
+  function receber(produtos, nome) {
+    received += produtos.length;
+    const filtrados = filtrarProdutos(produtos);
+    candidates.push(...filtrados.aprovados);
+    diagnostico(filtrados);
+    aprender(produtos);
+
+    let distintos = 0;
+    for (const p of produtos) {
+      const id = String(p?.shopId || "") + "|" + String(p?.itemId || "");
+      if (!anunciosVistos.has(id)) distintos++;
+      anunciosVistos.add(id);
+    }
+    console.log(
+      "Shopee " + nome + ": " + produtos.length + " recebidos; " +
+      filtrados.aprovados.length + " elegiveis; " +
+      distintos + " distintos nesta rodada"
+    );
+    return filtrados.aprovados.length;
+  }
+
+  async function executar(nome, argumentos, porCategoria = false) {
+    attemptedQueries++;
+    if (porCategoria) categoryQueries++;
+    else generalQueries++;
+
+    const itens = await consultarShopee(
+      argumentos, 15000, LIMITE_DESCOBERTA, true
+    );
+    successfulQueries++;
+    return receber(itens, nome);
+  }
+
+  // Uma consulta geral para aprender e descobrir novos IDs.
+  // As demais sao dirigidas por categoria quando ha IDs conhecidos.
+  const inicioGeral = rodada % 3 + 1;
+  try {
+    await executar(
+      "amostra de categorias pagina " + inicioGeral,
+      "listType: 0, sortType: 2, page: " + inicioGeral + ","
+    );
+  } catch (error) {
+    console.error("Shopee amostra de categorias:", error.message);
+    warnings.push("Falha na amostra inicial Shopee");
+    // Protecao se productCatIds nao estiver disponivel na conta.
     try {
       attemptedQueries++;
-      // Pagina 1 com sortType 2 ja retornou resultados validos.
-      const alternativos = await consultarShopee(
-        "listType: 0, sortType: 2, page: 1,", 15000, LIMITE_DESCOBERTA
+      generalQueries++;
+      const itens = await consultarShopee(
+        "listType: 0, sortType: 2, page: " + inicioGeral + ",",
+        15000, LIMITE_DESCOBERTA, false
       );
       successfulQueries++;
-      received += alternativos.length;
-      for (const p of alternativos) {
-        anunciosVistos.add(String(p?.shopId || "") + "|" + String(p?.itemId || ""));
-      }
-      const filtrados = filtrarProdutos(alternativos);
+      received += itens.length;
+      const filtrados = filtrarProdutos(itens);
       candidates.push(...filtrados.aprovados);
       diagnostico(filtrados);
-      console.log("Shopee alternativa populares: " +
-        `${alternativos.length} recebidos, ` +
-        `${filtrados.aprovados.length} elegiveis`);
-    } catch (error) {
-      console.error("Shopee alternativa populares:", error.message);
-      warnings.push("Falha na consulta Shopee: alternativa populares");
+      console.log("Shopee amostra sem taxonomia: " +
+        itens.length + " recebidos, " + filtrados.aprovados.length + " elegiveis");
+      // Sem taxonomia, nao insistir com consultas categorizadas.
+      bloqueioAte = Date.now() + 24 * 60 * 60 * 1000;
+      alterouIndice = true;
+    } catch (fallbackError) {
+      console.error("Shopee amostra alternativa:", fallbackError.message);
+      warnings.push("Falha na amostra alternativa Shopee");
     }
   }
 
-  for (const consulta of consultas) {
+  // Alterna grupos e categorias para nao ficar preso na mesma lista.
+  // Evita consultas por IDs que estao apresentando erros de API.
+  const usadas = new Set();
+  const consultasRestantes = Math.max(0, 6 - attemptedQueries);
+  let desabilitarFiltro = Date.now() < bloqueioAte;
+
+  for (let i = 0; i < consultasRestantes; i++) {
+    const validas = [...mapa.values()]
+      .filter(v => v.observacoes > 0)
+      .sort((a, b) =>
+        a.grupo.localeCompare(b.grupo) ||
+        b.observacoes - a.observacoes ||
+        a.id - b.id
+      );
+    const grupos = [...new Set(validas.map(x => x.grupo))];
+    const grupo = grupos.length
+      ? grupos[(rodada + i) % grupos.length]
+      : null;
+    const doGrupo = validas.filter(x => x.grupo === grupo);
+    const escolhido = doGrupo.length
+      ? doGrupo[(Math.floor(rodada / 3) + i) % doGrupo.length]
+      : null;
+
+    // Uma pagina 1-3 por ID; evita pedir exatamente a mesma consulta
+    // duas vezes na mesma rodada quando ha poucas categorias.
+    const pagina = (i % 3) + 1;
+    const chaveConsulta = escolhido ? escolhido.id + "|" + pagina : "";
+    const usarCategoria = Boolean(
+      !desabilitarFiltro && escolhido && !usadas.has(chaveConsulta)
+    );
+
+    if (usarCategoria) {
+      usadas.add(chaveConsulta);
+      try {
+        const count = await executar(
+          "filtro " + escolhido.grupo + " ID " + escolhido.id +
+            " pagina " + pagina,
+          "productCatId: " + escolhido.id +
+            ", listType: 0, sortType: 2, page: " + pagina + ",",
+          true
+        );
+        if (!count) console.log("Shopee filtro sem aprovados:", escolhido.grupo);
+        continue;
+      } catch (error) {
+        console.error(
+          "Shopee filtro " + escolhido.grupo + " ID " + escolhido.id + ":",
+          error.message
+        );
+        warnings.push("Falha na consulta de categoria " + escolhido.grupo);
+        // 10000 e transitorio; suspende as consultas direcionadas
+        // por 24h em vez de gastar varias chamadas com o mesmo erro.
+        bloqueioAte = Date.now() + 24 * 60 * 60 * 1000;
+        desabilitarFiltro = true;
+        alterouIndice = true;
+        continue;
+      }
+    }
+
+    // Bootstrap apenas quando ainda nao ha IDs confiaveis,
+    // ou depois de a API rejeitar temporariamente os filtros.
+    const paginaGeral = (rodada % 4) * 5 + i + 1;
     try {
-      attemptedQueries++;
-      const produtos = await consultarShopee(
-        consulta.argumentos, 15000, LIMITE_DESCOBERTA
+      await executar(
+        "descoberta inicial pagina " + paginaGeral,
+        "listType: 0, sortType: 2, page: " + paginaGeral + ","
       );
-
-      successfulQueries++;
-      received += produtos.length;
-
-      let distintosNovos = 0;
-      for (const p of produtos) {
-        const identity = String(p?.shopId || "") + "|" + String(p?.itemId || "");
-        if (!anunciosVistos.has(identity)) distintosNovos++;
-        anunciosVistos.add(identity);
-      }
-
-      const filtrados = filtrarProdutos(
-        produtos
-      );
-
-      candidates.push(
-        ...filtrados.aprovados
-      );
-
-      diagnostico(filtrados);
-
-      console.log(
-        `Shopee ${consulta.nome}: ` +
-        `${produtos.length} recebidos, ` +
-        `${filtrados.aprovados.length} elegiveis, ` +
-        `${distintosNovos} anuncios distintos ainda nao vistos na rodada`
-      );
-
-      // A API respondeu, mas a pagina experimental nao trouxe itens adequados.
-      // Faz uma unica consulta alternativa para evitar rodada vazia.
-      if (consulta.teste &&
-          filtrados.aprovados.length === 0) {
-        console.warn("Shopee pagina experimental sem elegiveis; consultando populares");
-        await executarAlternativa();
-      }
-
     } catch (error) {
-      console.error(
-        `Shopee ${consulta.nome}:`,
-        error.message
-      );
+      warnings.push("Falha na descoberta Shopee pagina " + paginaGeral);
+      console.error("Shopee descoberta inicial:", error.message);
+    }
+  }
 
-      warnings.push(
-        `Falha na consulta Shopee: ` +
-        consulta.nome
-      );
-
-      // Se a pagina experimental falhar, usa os populares
-      // como alternativa conhecida (no maximo sete chamadas).
-      if (consulta.teste) {
-        await executarAlternativa();
-      }
+  if (alterouIndice) {
+    try {
+      await store.setJSON(chave, {
+        categorias: [...mapa.values()].slice(0, 200),
+        bloqueioAte, atualizadoEm: new Date().toISOString()
+      });
+    } catch (error) {
+      console.warn("Nao foi possivel salvar categorias Shopee:", error.message);
     }
   }
 
   if (successfulQueries === 0) {
-    throw new Error(
-      "Todas as consultas Shopee falharam"
-    );
+    throw new Error("Todas as consultas Shopee falharam");
   }
 
-  const unique = [
-    ...new Map(
-      candidates.map(produto => [
-        produto.id,
-        produto
-      ])
-    ).values()
-  ];
+  const unique = [...new Map(
+    candidates.map(p => [p.id, p])
+  ).values()];
 
+  console.log("Shopee categorias mapeadas:", JSON.stringify({
+    grupos: [...new Set([...mapa.values()].map(x => x.grupo))],
+    idsAprendidosNestaRodada: newIdsDiscovered,
+    totalIdsMapeados: mapa.size,
+    consultasPorCategoria: categoryQueries,
+    consultasGerais: generalQueries,
+    filtroSuspensoAte: bloqueioAte > Date.now()
+      ? new Date(bloqueioAte).toISOString() : null
+  }));
   console.log(
-    `Shopee final: ${received} recebidos; ` +
-    `${rejectedByNiche} fora do nicho; ` +
-    `${rejectedByRules} fora dos criterios de qualidade; ` +
-    `${unique.length} elegiveis unicos; ` +
-    `${successfulQueries}/${attemptedQueries} consultas OK`
+    "Shopee final: " + received + " recebidos; " +
+    rejectedByNiche + " fora do nicho; " +
+    rejectedByRules + " fora dos criterios de qualidade; " +
+    unique.length + " elegiveis unicos; " +
+    successfulQueries + "/" + attemptedQueries + " consultas OK"
   );
-
   console.log("Shopee diagnostico:", JSON.stringify({
-    porCategoria,
-    anunciosDistintosNaColeta: anunciosVistos.size,
-    amostrasForaNicho,
-    amostrasForaCriterios
+    porCategoria, anunciosDistintosNaColeta: anunciosVistos.size,
+    amostrasForaNicho, amostrasForaCriterios
   }));
 
-  return {
-    received,
-    candidates: unique,
-    warnings
-  };
+  return { received, candidates: unique, warnings };
 }
